@@ -17,3 +17,15 @@ test("CRUD con DAO inyectado", async () => {
   assert.equal(await uc.remove(1), false);
   assert.equal((await uc.create({ name: "D" })).id, 2);
 });
+
+test("DAO aislado y sin referencias compartidas", async () => {
+  const dao = new MemoryDao();
+  const data = { values: [1] };
+  await dao.save(data);
+  data.values.push(2);
+  const items = await dao.getAll();
+  items[0].values.push(3);
+  assert.deepEqual(await dao.getById(1), { id: 1, values: [1] });
+  assert.deepEqual(await dao.update(1, { id: 9, name: "A" }), { id: 1, values: [1], name: "A" });
+  assert.deepEqual(await new MemoryDao().getAll(), []);
+});

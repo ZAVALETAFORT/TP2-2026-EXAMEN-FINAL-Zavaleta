@@ -6,7 +6,7 @@ import errorHandler from "./middlewares/errorHandler.js";
 export default function createApp() {
   const app = express();
   app.use(express.json());
-  app.use("/items", buildContainer());
+  app.use(buildContainer());
   app.use(notFound);
   app.use(errorHandler);
   return app;

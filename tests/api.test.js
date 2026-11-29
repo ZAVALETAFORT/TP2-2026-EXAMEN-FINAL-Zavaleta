@@ -31,6 +31,10 @@ test("CRUD y validaciones", async t => {
   assert.equal(res.status, 200);
   assert.deepEqual(await res.json(), { id: 1, name: "Actualizado" });
 
+  assert.equal((await request("/items/1", "PUT", {})).status, 400);
+  assert.equal((await request("/items/1", "PUT", { id: 2 })).status, 400);
+  assert.deepEqual(await (await request("/items/1")).json(), { id: 1, name: "Actualizado" });
+
   res = await request("/items/1", "DELETE");
   assert.equal(res.status, 204);
   assert.equal((await request("/items/1")).status, 404);
