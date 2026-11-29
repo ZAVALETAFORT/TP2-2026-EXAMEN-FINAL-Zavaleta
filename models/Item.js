@@ -1,12 +1,8 @@
-// Entidad y regla de negocio de ejemplo.
+// Entidad de ejemplo. Cambiar los atributos según el enunciado.
 export default class Item {
   constructor({ name, value, limit }) {
     this.name = name;
-    this.value = value;
-    this.limit = limit;
-  }
-
-  evaluateAlert() {
-    return this.value > this.limit ? "Límite superado" : null;
+    if (value !== undefined) this.value = value;
+    if (limit !== undefined) this.limit = limit;
   }
 }

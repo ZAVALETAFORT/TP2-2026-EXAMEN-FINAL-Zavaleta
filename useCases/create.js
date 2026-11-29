@@ -1,11 +1,9 @@
 import Item from "../models/Item.js";
-import syncAlert from "./syncAlert.js";
+import EVENTS from "../events/eventNames.js";
 
-// Crea el recurso y evalúa la regla de negocio.
-export default async function create(data, dao, alertsDao, notify) {
-  const item = new Item(data);
-  const saved = await dao.save(item);
-  const alert = item.evaluateAlert();
-  await syncAlert(saved, alert, alertsDao, notify);
-  return { ...saved, alert };
+// Construye y guarda la entidad; el evento avisa a otros componentes si existen.
+export default async function create(data, dao, events) {
+  const item = await dao.save(new Item(data));
+  events?.emit(EVENTS.ITEM_SAVED, item);
+  return item;
 }

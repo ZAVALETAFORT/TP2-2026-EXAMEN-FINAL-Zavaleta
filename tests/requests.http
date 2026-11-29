@@ -1,20 +1,27 @@
 @base = http://localhost:8080
 
+### Crear un recurso común
 POST {{base}}/items
 Content-Type: application/json
 
-{"name":"Ejemplo","value":40,"limit":35}
+{"name":"Ejemplo","value":10}
 
-###
-GET {{base}}/items
+### Listar, filtrar y ordenar
+GET {{base}}/items?name=ejemplo&sort=name
 
-###
+### Obtener por ID
 GET {{base}}/items/1
 
-###
+### Actualizar y generar alerta
+PUT {{base}}/items/1
+Content-Type: application/json
+
+{"value":40,"limit":35}
+
+### Consultar alertas activas
 GET {{base}}/alerts
 
-###
+### Normalizar valor
 PUT {{base}}/items/1
 Content-Type: application/json
 
@@ -23,11 +30,11 @@ Content-Type: application/json
 ###
 GET {{base}}/alerts
 
-###
+### Eliminar
 DELETE {{base}}/items/1
 
-###
+### Validación: devuelve 400
 POST {{base}}/items
 Content-Type: application/json
 
-{"name":"Ejemplo","value":"incorrecto","limit":35}
+{"name":"","value":"incorrecto"}

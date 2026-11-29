@@ -1,32 +1,39 @@
-// Persistencia en RAM. Cada instancia tiene sus propios registros.
+// DAO en RAM: cada instancia tiene un array independiente.
+// Los métodos async permiten reemplazarlo por otro DAO sin cambiar los casos de uso.
 export default class MemoryDao {
-  #data = new Map();
+  #items = [];
   #nextId = 1;
 
   async getAll() {
-    return structuredClone([...this.#data.values()]);
+    return structuredClone(this.#items);
   }
 
   async getById(id) {
-    return structuredClone(this.#data.get(id) ?? null);
+    return structuredClone(this.#items.find(item => item.id === id) ?? null);
   }
 
-  // Si recibe un ID, guarda o reemplaza ese registro.
+  // Genera un ID o conserva el recibido; reemplaza si ya existe.
   async save(data) {
-    while (this.#data.has(this.#nextId)) this.#nextId++;
     const id = data.id ?? this.#nextId++;
+    if (typeof id === "number" && id >= this.#nextId) this.#nextId = id + 1;
     const item = { ...structuredClone(data), id };
-    this.#data.set(id, item);
+    const index = this.#items.findIndex(current => current.id === id);
+    if (index === -1) this.#items.push(item);
+    else this.#items[index] = item;
     return structuredClone(item);
   }
 
+  // Actualiza campos sin permitir cambiar el ID.
   async update(id, changes) {
-    const item = this.#data.get(id);
+    const item = this.#items.find(item => item.id === id);
     if (!item) return null;
     return this.save({ ...item, ...changes, id });
   }
 
   async delete(id) {
-    return this.#data.delete(id);
+    const index = this.#items.findIndex(item => item.id === id);
+    if (index === -1) return false;
+    this.#items.splice(index, 1);
+    return true;
   }
 }
