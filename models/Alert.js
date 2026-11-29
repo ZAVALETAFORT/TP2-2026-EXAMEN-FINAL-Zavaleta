@@ -10,5 +10,6 @@ export default class Alert {
 }
 
 export function evaluateAlert(item) {
-  return item.value > item.limit ? new Alert(item) : null;
+  return Number.isFinite(item.value) && Number.isFinite(item.limit) && item.value > item.limit
+    ? new Alert(item) : null;
 }

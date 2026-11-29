@@ -1,9 +1,8 @@
 import Item from "../models/Item.js";
-import EVENTS from "../events/eventNames.js";
 
-// Construye y guarda la entidad; el evento avisa a otros componentes si existen.
-export default async function create(data, dao, events) {
+// Guarda la entidad; la acción adicional es opcional y se inyecta.
+export default async function create(data, dao, onChange) {
   const item = await dao.save(new Item(data));
-  events?.emit(EVENTS.ITEM_SAVED, item);
+  await onChange?.(item.id);
   return item;
 }

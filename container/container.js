@@ -8,30 +8,33 @@ import getById from "../useCases/getById.js";
 import update from "../useCases/update.js";
 import remove from "../useCases/remove.js";
 import createEventBus from "../events/eventBus.js";
+import EVENTS from "../events/eventNames.js";
 import registerAlertListeners from "../alerts/registerAlertListeners.js";
+import syncAlert from "../alerts/syncAlert.js";
 import consoleNotifier from "../notifications/consoleNotifier.js";
 import createAlertsController from "../controllers/alertsController.js";
 import createAlertsRoutes from "../routes/alertsRoutes.js";
 
-// Punto de ensamblado: crea las dependencias y las entrega a cada capa.
+// Ensamblado: instancia las dependencias y conecta las capas.
 export default function buildContainer() {
   const dao = new MemoryDao();
 
-  // Módulo opcional: otro DAO para alertas y un canal de notificación.
-  const events = createEventBus();
+  // Módulo opcional de alertas: el CRUD no conoce sus componentes.
   const alertsDao = new MemoryDao();
-  registerAlertListeners(events, alertsDao, consoleNotifier);
+  const events = createEventBus();
+  registerAlertListeners(events, consoleNotifier);
+  const onAlert = alert => events.emit(EVENTS.ALERT_ACTIVE, alert);
+  const onChange = id => syncAlert(id, dao, alertsDao, onAlert);
 
-  // El controlador recibe los casos de uso, sin conocer los DAO concretos.
+  // Inyecta DAO y operaciones en el controlador.
   const controller = new Controller({
-    create: data => create(data, dao, events),
+    create: data => create(data, dao, onChange),
     getAll: filters => getAll(dao, filters),
     getById: id => getById(id, dao),
-    update: (id, changes) => update(id, changes, dao, events),
-    remove: id => remove(id, dao, events)
+    update: (id, changes) => update(id, changes, dao, onChange),
+    remove: id => remove(id, dao, onChange)
   });
 
-  // Registra las rutas de cada recurso.
   const router = Router();
   router.use("/items", createRoutes(controller));
   router.use("/alerts", createAlertsRoutes(createAlertsController(() => getAll(alertsDao))));

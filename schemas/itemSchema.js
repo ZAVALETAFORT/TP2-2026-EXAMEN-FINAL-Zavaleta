@@ -1,10 +1,11 @@
 import { z } from "zod";
 
-// Reglas de entrada de este recurso. No se repiten en el middleware.
+// El ID llega como texto decimal desde la URL; se convierte a entero seguro.
 export const idSchema = z.object({
-  id: z.coerce.number().int().positive()
+  id: z.string().regex(/^[1-9]\d*$/).transform(Number).pipe(z.number().int().positive())
 });
 
+// Reglas de entrada de este recurso. No se repiten en el middleware.
 export const createSchema = z.strictObject({
   name: z.string().trim().min(1),
   value: z.number().optional(),

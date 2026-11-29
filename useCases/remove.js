@@ -1,8 +1,6 @@
-import EVENTS from "../events/eventNames.js";
-
-// Elimina por ID y avisa a los listeners para que limpien datos relacionados.
-export default async function remove(id, dao, events) {
+// Elimina el recurso y permite limpiar los datos relacionados por inyección.
+export default async function remove(id, dao, onChange) {
   const deleted = await dao.delete(id);
-  if (deleted) events?.emit(EVENTS.ITEM_DELETED, id);
+  if (deleted) await onChange?.(id);
   return deleted;
 }

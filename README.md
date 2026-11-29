@@ -1,6 +1,6 @@
 # API REST - TP2
 
-Base de Node.js, Express y Zod con CRUD en memoria. Las alertas y notificaciones son un módulo de ejemplo independiente del CRUD.
+Template de Node.js, Express y Zod. CRUD en memoria con módulos opcionales de alertas y notificaciones.
 
 ## Ejecutar
 
@@ -12,25 +12,25 @@ npm start
 npm test
 ```
 
-Puerto 8080 (configurable en `.env`; ver `.env.example`). `npm run dev` reinicia al guardar. Solicitudes manuales: `tests/requests.http`.
+Puerto 8080, configurable en `.env` (ver `.env.example`). `npm run dev` reinicia al guardar. Solicitudes manuales: `tests/requests.http`.
 
-## Capas y responsabilidades
+## Arquitectura
 
-| Carpeta | Función |
+| Carpeta | Responsabilidad |
 | --- | --- |
-| config/ | Configuración del servidor |
-| container/ | Ensamblado e inyección de dependencias |
+| config/ | Configuración |
+| container/ | Ensamblado e inyección |
 | routes/ | Endpoints y validación de entradas |
 | controllers/ | HTTP y estados de respuesta |
-| useCases/ | Operaciones y reglas de negocio |
+| useCases/ | Operaciones y reglas del negocio |
 | models/ | Entidades y reglas propias del modelo |
 | schemas/ | Restricciones de body, params y query |
 | dao/ | Persistencia en RAM, una instancia por recurso |
 | middlewares/, errors/ | Validación y errores JSON |
-| events/, alerts/, notifications/ | Eventos y notificaciones opcionales |
-| tests/ | Pruebas cortas y solicitudes HTTP |
+| alerts/, events/, notifications/ | Alertas y notificaciones opcionales |
+| tests/ | Pruebas unitarias y solicitudes HTTP |
 
-Flujo: ruta → middleware → controlador → caso de uso → DAO. Los casos de uso reciben sus dependencias; no importan Express ni DAO concretos. El container conecta todo. Los eventos desacoplan las notificaciones del CRUD.
+Flujo: ruta → validación → controlador → caso de uso → DAO. Los casos de uso reciben sus dependencias; no importan Express ni DAO concretos. El container conecta las capas.
 
 ## Endpoints de práctica
 
@@ -43,25 +43,31 @@ Flujo: ruta → middleware → controlador → caso de uso → DAO. Los casos de
 | DELETE | /items/:id | 204 |
 | GET | /alerts | 200 |
 
-Entrada mínima: `{"name":"Ejemplo"}`. `value` y `limit` son opcionales. GET admite `?name=ejemplo&sort=name` o `sort=-name`. PUT admite cambios parciales. El DAO genera el ID, conserva IDs explícitos y reemplaza un registro existente al guardar su ID. Los datos se pierden al reiniciar. Los errores usan `{"errorMsg":"..."}` y el estado correspondiente.
+Entrada mínima: `{"name":"Ejemplo"}`. `value` y `limit` son números opcionales. GET admite `?name=ejemplo&sort=name` o `sort=-name`. PUT admite cambios parciales. El schema HTTP acepta IDs decimales enteros positivos seguros; el modelo y DAO también admiten IDs explícitos al adaptar el schema. `save` reemplaza el registro existente con el mismo ID. Los datos se pierden al reiniciar. Los errores devuelven `{"errorMsg":"..."}` y su estado correspondiente.
 
-Las alertas se almacenan en otro DAO por ID. Si el valor supera el límite se genera una alerta y se notifica por consola; al normalizarlo o eliminar el recurso se retira. El listener se ejecuta al emitir eventos, pero el envío no bloquea la respuesta HTTP. Un error al notificar no invalida el registro. Si la consigna exige persistencia de alertas confirmada antes de responder, sincronizarlas explícitamente dentro del caso de uso.
+## Alertas y notificaciones
 
-## Adaptar al enunciado
+El container inyecta una acción opcional (`onChange`) en create, update y remove. La acción consulta el estado actual y guarda o elimina la alerta en otro DAO antes de finalizar la operación. La regla está en `models/Alert.js`: valor mayor que límite. Se emite un evento para notificar por consola; el listener no modifica la persistencia y captura errores de notificación.
 
-1. Renombrar el recurso, sus rutas y atributos. Ajustar los schemas y los casos de uso. Para más entidades, crear otro modelo, schema si recibe entradas, casos de uso y rutas; instanciar otro DAO en el container.
-2. Validación: reutilizar `validate`, `validateParams` y `validateQuery`. Ejemplos de Zod: `z.string().regex(/^[a-zA-Z0-9]{8}$/)`, `z.enum(["A","B"])`, `z.number().positive()`, `z.boolean()`, `z.iso.datetime()`. No repetir reglas de entrada en los controladores.
-3. IDs externos o POST que crea/actualiza: conservar el ID en el modelo y schema, consultar con `getById` y guardar con `save`. Decidir en el caso de uso si corresponde actualizar o rechazar duplicados (409). Para relaciones, inyectar ambos DAO y verificar que exista la entidad relacionada.
-4. Filtros, orden, totales o promedios: operar sobre los registros del DAO en el caso de uso. Si piden una API externa, usar `fetch` desde un gateway inyectado; si piden CSV, generar la salida en un caso de uso y configurar la respuesta en el controlador. Agregar estos componentes solo si corresponden.
-5. Notificaciones: registrar el evento necesario en `events/eventNames.js`, emitirlo desde el caso de uso y escuchar en `alerts/`. Adaptar el canal en `notifications/` respetando `notify({ subject, body })`. Para correo real, implementar el envío únicamente si se solicita.
+Los dos DAO en RAM no forman una transacción. Si se cambia a una base de datos real, revisar la atomicidad de las escrituras relacionadas.
 
-## Quitar componentes
+## Adaptar a la consigna
 
-- Sin alertas: retirar su registro e imports del container, DAO de alertas, ruta, controlador, `models/Alert.js`, `alerts/` y prueba correspondiente. Quitar `value` o `limit` si no corresponden.
-- Sin ningún evento ni notificación: quitar `events/` y `notifications/`, retirar el parámetro events, sus imports y las líneas emit de create/update/remove, y dejar de pasarlo en el container.
-- Sin una operación CRUD: borrar ruta, método del controlador, referencia en el container, archivo del caso de uso y método DAO si queda sin uso. Ajustar pruebas y solicitudes.
-- Sin filtros: quitar querySchema, validateQuery de esa ruta, y la lógica de filtros de getAll y su paso desde el controlador.
+1. Renombrar rutas y entidades, ajustar atributos del modelo y schema. Para otro recurso, instanciar otro DAO e inyectarlo en sus casos de uso.
+2. Reutilizar el middleware `validate`. Ejemplos: `z.string().regex(/^[a-zA-Z0-9]{8}$/)`, `z.enum(["A","B"])`, `z.number().positive()`, `z.boolean()`, `z.iso.datetime()`. No duplicar las validaciones.
+3. Si POST debe crear o actualizar por ID externo, ajustar el schema y utilizar `getById` y `save`. Resolver duplicados (409) o actualizaciones (200) según la consigna. Adaptar el JSON de respuesta si exige incluir una alerta.
+4. Para relaciones, inyectar ambos DAO y verificar que exista el recurso relacionado. Para consultas, usar filter, sort, reduce o slice según corresponda.
+5. Para notificaciones, adaptar el listener y el canal manteniendo el contrato `notify({ subject, body })`. Para correo o API externa, implementar e inyectar únicamente si se pide.
+
+## Quitar componentes sobrantes
+
+- Sin alertas: quitar su registro, imports y argumentos onChange del container; eliminar alerts/, events/, notifications/, models/Alert.js, su ruta, controlador y prueba. Los cinco casos de uso funcionan sin el módulo. Retirar onChange de sus firmas y llamadas si no se utiliza.
+- Con alertas pero sin notificaciones: quitar events/, notifications/, registerAlertListeners.js y las conexiones del container; llamar syncAlert sin onAlert y retirar ese parámetro si no se usa.
+- Sin filtros: quitar querySchema, validateQuery de la ruta y el paso de filtros al caso de uso.
+- Sin alguna operación CRUD: quitar ruta, método del controlador, referencia del container, caso de uso y método DAO si queda sin uso.
+
+Actualizar las pruebas, solicitudes y README de acuerdo con lo que se entregue.
 
 ## Entrega
 
-Probar instalación, arranque, endpoints y casos inválidos. Actualizar README y pruebas. No dejar clases, operaciones, imports ni código comentado que no se utilicen. No subir `.env`, secretos ni `node_modules/`. Revisar `git status` y `git ls-files`. Entregar la URL pública.
+Verificar instalación, arranque, endpoints, entradas inválidas y reglas de negocio. Ejecutar `npm test` y las solicitudes HTTP. Eliminar archivos, imports y código no utilizado; no dejar código comentado. Revisar `git status` y `git ls-files`: no subir `.env`, secretos ni `node_modules/`. Entregar la URL pública solicitada.

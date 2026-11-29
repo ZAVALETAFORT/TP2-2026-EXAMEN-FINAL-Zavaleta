@@ -1,8 +1,6 @@
-import EVENTS from "../events/eventNames.js";
-
-// Aplica los cambios y avisa solo si el recurso existe.
-export default async function update(id, changes, dao, events) {
+// Actualiza el recurso y ejecuta la acción adicional si existe.
+export default async function update(id, changes, dao, onChange) {
   const item = await dao.update(id, changes);
-  if (item) events?.emit(EVENTS.ITEM_SAVED, item);
+  if (item) await onChange?.(id);
   return item;
 }
