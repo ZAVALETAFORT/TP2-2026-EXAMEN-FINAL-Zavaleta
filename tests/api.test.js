@@ -19,21 +19,21 @@ test("CRUD y validaciones", async t => {
   assert.equal(res.status, 200);
   assert.deepEqual(await res.json(), []);
 
-  res = await request("/items", "POST", { name: " Ejemplo " });
+  res = await request("/items", "POST", { name: " Ejemplo ", value: 10 });
   assert.equal(res.status, 201);
-  assert.deepEqual(await res.json(), { id: 1, name: "Ejemplo" });
+  assert.deepEqual(await res.json(), { id: 1, name: "Ejemplo", value: 10 });
 
   res = await request("/items/1");
   assert.equal(res.status, 200);
-  assert.deepEqual(await res.json(), { id: 1, name: "Ejemplo" });
+  assert.deepEqual(await res.json(), { id: 1, name: "Ejemplo", value: 10 });
 
-  res = await request("/items/1", "PUT", { name: "Actualizado" });
+  res = await request("/items/1", "PUT", { value: 20 });
   assert.equal(res.status, 200);
-  assert.deepEqual(await res.json(), { id: 1, name: "Actualizado" });
+  assert.deepEqual(await res.json(), { id: 1, name: "Ejemplo", value: 20 });
 
   assert.equal((await request("/items/1", "PUT", {})).status, 400);
   assert.equal((await request("/items/1", "PUT", { id: 2 })).status, 400);
-  assert.deepEqual(await (await request("/items/1")).json(), { id: 1, name: "Actualizado" });
+  assert.deepEqual(await (await request("/items/1")).json(), { id: 1, name: "Ejemplo", value: 20 });
 
   res = await request("/items/1", "DELETE");
   assert.equal(res.status, 204);
@@ -41,11 +41,13 @@ test("CRUD y validaciones", async t => {
   assert.equal((await request("/items/1", "PUT", { name: "X" })).status, 404);
   assert.equal((await request("/items/1", "DELETE")).status, 404);
 
-  res = await request("/items", "POST", { name: "" });
+  res = await request("/items", "POST", { name: "", value: 10 });
   assert.equal(res.status, 400);
   assert.equal(typeof (await res.json()).errorMsg, "string");
   assert.equal((await request("/items/abc")).status, 400);
-  assert.equal((await request("/items", "POST", { name: "X", id: 9 })).status, 400);
+  assert.equal((await request("/items", "POST", { name: "X", value: 10, id: 9 })).status, 400);
+  assert.equal((await request("/items", "POST", { name: "X", value: "10" })).status, 400);
+  assert.equal((await request("/items", "POST", { name: "X" })).status, 400);
   assert.equal((await request("/no-existe")).status, 404);
 
   res = await fetch(base + "/items", {

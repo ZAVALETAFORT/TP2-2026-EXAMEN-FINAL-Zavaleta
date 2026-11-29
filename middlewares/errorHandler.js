@@ -1,5 +1,6 @@
 import AppError from "../errors/AppError.js";
 
+// Centraliza las respuestas de error en JSON.
 export default function errorHandler(err, req, res, next) {
   if (res.headersSent) return next(err);
   if (err instanceof AppError) {

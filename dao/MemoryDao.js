@@ -1,3 +1,4 @@
+// Guarda datos en RAM y devuelve copias para proteger el estado interno.
 export default class MemoryDao {
   #data = [];
   #nextId = 1;

@@ -2,6 +2,7 @@ import { Router } from "express";
 import validate, { validateParams } from "../middlewares/validate.js";
 import { idSchema, createSchema, updateSchema } from "../schemas/itemSchema.js";
 
+// Vincula cada endpoint con su validación y controlador.
 export default function createRoutes(controller) {
   const router = Router();
   router.get("/", controller.list);

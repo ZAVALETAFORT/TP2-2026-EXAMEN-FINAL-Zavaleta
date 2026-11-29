@@ -6,7 +6,7 @@ GET {{base}}
 POST {{base}}
 Content-Type: application/json
 
-{"name":"Ejemplo"}
+{"name":"Ejemplo","value":10}
 
 ###
 GET {{base}}/1
@@ -15,7 +15,7 @@ GET {{base}}/1
 PUT {{base}}/1
 Content-Type: application/json
 
-{"name":"Actualizado"}
+{"value":20}
 
 ###
 DELETE {{base}}/1
@@ -24,4 +24,4 @@ DELETE {{base}}/1
 POST {{base}}
 Content-Type: application/json
 
-{"name":""}
+{"name":"","value":10}

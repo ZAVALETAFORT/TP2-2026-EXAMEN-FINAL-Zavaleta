@@ -1,6 +1,6 @@
 # API REST
 
-Base genérica de Node.js, Express y Zod. Persistencia en memoria; un CRUD funcional como punto de partida.
+Base genérica de TP2 con Node.js, Express y Zod. CRUD en memoria, sin base de datos ni autenticación.
 
 ## Ejecutar
 
@@ -8,36 +8,55 @@ Node.js 22.9 o superior.
 
 ```bash
 npm ci
-npm test
-npm run dev
+npm start
 ```
 
-Puerto 8080. Para cambiarlo, copiar `.env.example` a `.env`. Los datos se pierden al reiniciar. `requests.http` contiene solicitudes de ejemplo.
+Servidor: http://localhost:8080. Para cambiar el puerto, copiar `.env.example` a `.env`. Usar `npm run dev` para reiniciar al guardar y `npm test` para ejecutar las pruebas.
 
 ## Estructura
 
-`index.js` inicia el servidor. `app.js` configura Express y `container/container.js` conecta DAO, casos de uso, controlador y rutas.
+| Archivo/carpeta | Responsabilidad |
+| --- | --- |
+| `index.js`, `app.js` | Arranque y configuración de Express |
+| `config/` | Configuración |
+| `container/` | Instancia el DAO, inyecta dependencias y registra rutas |
+| `routes/` | Endpoints y validaciones |
+| `controllers/` | Solicitudes, respuestas y códigos HTTP |
+| `useCases/` | Una operación por archivo; reglas de negocio |
+| `models/` | Datos del recurso |
+| `schemas/` | Tipos y restricciones de entrada |
+| `dao/` | Persistencia en RAM |
+| `middlewares/`, `errors/` | Validación genérica y manejo de errores |
+| `tests/`, `requests.http` | Pruebas y ejemplos HTTP |
 
-Ruta → middleware de validación → controlador → caso de uso → DAO.
+Flujo: ruta → validación → controlador → caso de uso → DAO. El caso de uso recibe el DAO por parámetro: no importa Express ni la implementación concreta de persistencia.
 
-## Adaptar a la consigna
+## CRUD de ejemplo
 
-1. Cambiar `/items` en el container y renombrar los archivos de la entidad si corresponde.
-2. Definir campos en `models/Item.js` y reglas en `schemas/itemSchema.js`. El esquema de actualización reutiliza el de creación.
-3. Ajustar `useCases/` con las reglas de negocio. Los DAO solo guardan y recuperan datos.
-4. Configurar en `routes/routes.js` únicamente los endpoints solicitados y sus códigos en el controller.
-5. Actualizar `tests/`, `requests.http` y este README.
+`Item` es un nombre provisional. Datos: `{"name":"Ejemplo","value":10}`. El ID numérico lo asigna el DAO.
 
-| Operación | Ruta de ejemplo | HTTP |
+| Método | Ruta | HTTP |
 | --- | --- | --- |
-| Listar | GET /items | 200 |
-| Obtener | GET /items/:id | 200 |
-| Crear | POST /items | 201 |
-| Actualizar campos | PUT /items/:id | 200 |
-| Eliminar | DELETE /items/:id | 204 |
+| GET | /items | 200 |
+| GET | /items/:id | 200 |
+| POST | /items | 201 |
+| PUT | /items/:id | 200 |
+| DELETE | /items/:id | 204 |
 
-Errores: `{ "errorMsg": "..." }`, con su código HTTP. El DAO asigna IDs numéricos; los schemas convierten los parámetros de la URL. Si la consigna pide IDs propios, adaptar el modelo, el schema y `save` (validar duplicados en el caso de uso). Si exige reemplazo completo con PUT, utilizar `createSchema` para esa ruta y reemplazar el registro en el DAO.
+PUT admite cambios parciales, como en la cursada. Los errores se responden como `{"errorMsg":"..."}` con el estado HTTP correspondiente. Los datos se pierden al reiniciar.
 
-Para otro recurso, crear su modelo, schema, controlador, rutas y casos de uso; instanciar otro DAO y montar sus rutas en el container. Para filtros, usar `validateQuery(schema)` y pasar `req.query` al caso de uso. Incorporar servicios por inyección solo si se solicitan.
+## Adaptar al enunciado
 
-Para quitar una operación: eliminar su ruta, método del controlador, importación y entrada de `makeUseCases.js`, archivo del caso de uso y método DAO si ya no se utiliza. Quitar las pruebas y solicitudes correspondientes. Si una entidad no se usa, retirar su registro del container y sus archivos.
+1. Definir entidades y atributos en `models/` y sus restricciones en `schemas/`. El middleware `validate` sirve para body, params y query; modificar el schema, no duplicar el validador.
+2. Implementar las reglas en los casos de uso y adaptar el DAO solo si hace falta (IDs propios, filtros u operaciones particulares). Si POST debe crear o actualizar por ID, resolverlo en el caso de uso y ajustar el DAO para conservar el ID recibido.
+3. Configurar los endpoints y respuestas exactos en rutas y controlador. Registrar cada recurso y sus dependencias en el container. No agregar factories si no aportan.
+4. Si piden alertas, evaluar los umbrales en el modelo o caso de uso. Guardar o quitar alertas activas según la última lectura mediante un DAO si la consigna requiere almacenarlas; exponer el GET solicitado. No agregar correo, eventos ni otros servicios salvo que se pidan.
+5. Eliminar las operaciones no solicitadas: ruta, método del controlador, entrada e import del container, caso de uso y método DAO si queda sin uso. Actualizar los tests, ejemplos HTTP y README.
+
+## Antes de entregar
+
+- Probar desde un clon limpio: `npm ci`, `npm start`, `npm test` y las solicitudes de `requests.http`.
+- Verificar entradas válidas e inválidas, estados HTTP, respuestas JSON y reglas de negocio.
+- Entregar únicamente lo pedido. Eliminar archivos sobrantes y código desactivado/comentado.
+- No versionar `.env`, secretos ni `node_modules/`. Conservar `package.json`, `package-lock.json` y `.gitignore`.
+- Revisar `git status` y `git ls-files`. Confirmar que la URL del repositorio entregado sea pública y accesible.
