@@ -1,39 +1,32 @@
-// Guarda datos en RAM y devuelve copias para proteger el estado interno.
+// Persistencia en RAM. Cada instancia tiene sus propios registros.
 export default class MemoryDao {
-  #data = [];
+  #data = new Map();
   #nextId = 1;
 
-  #findIndexById(id) {
-    return this.#data.findIndex(item => item.id === id);
-  }
-
   async getAll() {
-    return structuredClone(this.#data);
+    return structuredClone([...this.#data.values()]);
   }
 
   async getById(id) {
-    const item = this.#data[this.#findIndexById(id)];
-    return item ? structuredClone(item) : null;
+    return structuredClone(this.#data.get(id) ?? null);
   }
 
+  // Si recibe un ID, guarda o reemplaza ese registro.
   async save(data) {
-    const item = { ...structuredClone(data), id: this.#nextId++ };
-    this.#data.push(item);
+    while (this.#data.has(this.#nextId)) this.#nextId++;
+    const id = data.id ?? this.#nextId++;
+    const item = { ...structuredClone(data), id };
+    this.#data.set(id, item);
     return structuredClone(item);
   }
 
   async update(id, changes) {
-    const index = this.#findIndexById(id);
-    if (index === -1) return null;
-    const item = { ...this.#data[index], ...structuredClone(changes), id };
-    this.#data[index] = item;
-    return structuredClone(item);
+    const item = this.#data.get(id);
+    if (!item) return null;
+    return this.save({ ...item, ...changes, id });
   }
 
   async delete(id) {
-    const index = this.#findIndexById(id);
-    if (index === -1) return false;
-    this.#data.splice(index, 1);
-    return true;
+    return this.#data.delete(id);
   }
 }

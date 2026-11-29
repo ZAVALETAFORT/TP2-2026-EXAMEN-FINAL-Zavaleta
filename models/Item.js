@@ -4,7 +4,6 @@ export default class Item {
     this.name = name;
     this.value = value;
     this.limit = limit;
-    this.alert = this.evaluateAlert();
   }
 
   evaluateAlert() {

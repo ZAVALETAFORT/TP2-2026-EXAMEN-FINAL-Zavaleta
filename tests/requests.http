@@ -1,27 +1,33 @@
-@base = http://localhost:8080/items
+@base = http://localhost:8080
 
-POST {{base}}
+POST {{base}}/items
 Content-Type: application/json
 
 {"name":"Ejemplo","value":40,"limit":35}
 
 ###
-GET {{base}}
+GET {{base}}/items
 
 ###
-GET {{base}}/1
+GET {{base}}/items/1
 
 ###
-PUT {{base}}/1
+GET {{base}}/alerts
+
+###
+PUT {{base}}/items/1
 Content-Type: application/json
 
 {"value":35}
 
 ###
-DELETE {{base}}/1
+GET {{base}}/alerts
 
 ###
-POST {{base}}
+DELETE {{base}}/items/1
+
+###
+POST {{base}}/items
 Content-Type: application/json
 
 {"name":"Ejemplo","value":"incorrecto","limit":35}
