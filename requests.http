@@ -1,12 +1,12 @@
 @base = http://localhost:8080/items
 
-GET {{base}}
-
-###
 POST {{base}}
 Content-Type: application/json
 
-{"name":"Ejemplo","value":10}
+{"name":"Ejemplo","value":40,"limit":35}
+
+###
+GET {{base}}
 
 ###
 GET {{base}}/1
@@ -15,7 +15,7 @@ GET {{base}}/1
 PUT {{base}}/1
 Content-Type: application/json
 
-{"value":20}
+{"value":35}
 
 ###
 DELETE {{base}}/1
@@ -24,4 +24,4 @@ DELETE {{base}}/1
 POST {{base}}
 Content-Type: application/json
 
-{"name":"","value":10}
+{"name":"Ejemplo","value":"incorrecto","limit":35}

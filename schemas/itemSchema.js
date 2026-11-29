@@ -1,13 +1,14 @@
 import { z } from "zod";
 
-// Validación de los parámetros y los datos recibidos.
+// Tipos y restricciones de los datos recibidos.
 export const idSchema = z.object({
   id: z.coerce.number().int().positive()
 });
 
 export const createSchema = z.strictObject({
   name: z.string().trim().min(1),
-  value: z.number()
+  value: z.number(),
+  limit: z.number()
 });
 
 export const updateSchema = createSchema.partial().refine(

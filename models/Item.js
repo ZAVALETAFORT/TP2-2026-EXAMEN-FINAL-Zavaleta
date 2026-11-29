@@ -1,7 +1,13 @@
-// Modelo del recurso: reemplazar los atributos según la consigna.
+// Entidad y regla de negocio de ejemplo.
 export default class Item {
-  constructor({ name, value }) {
+  constructor({ name, value, limit }) {
     this.name = name;
     this.value = value;
+    this.limit = limit;
+    this.alert = this.evaluateAlert();
+  }
+
+  evaluateAlert() {
+    return this.value > this.limit ? "Límite superado" : null;
   }
 }
