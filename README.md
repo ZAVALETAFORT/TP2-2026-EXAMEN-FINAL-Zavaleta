@@ -1,73 +1,89 @@
-# API REST - TP2
+# TP2 — Cotización y emisión de pólizas
 
-Template de Node.js, Express y Zod. CRUD en memoria con módulos opcionales de alertas y notificaciones.
+Calcula primas en dólares y pesos, emite certificados simulados y gestiona bajas lógicas. Simulacro de examen final de Taller de Programación 2.
 
-## Ejecutar
+## Requisitos e instalación
 
-Node.js 22.9 o superior.
+Node.js 22.9 o superior, npm y Git. No requiere base de datos ni credenciales.
 
 ```bash
+git clone --branch simulacro/08-polizas-seguros https://github.com/ZAVALETAFORT/TP2-2026-EXAMEN-FINAL-Zavaleta.git
+cd TP2-2026-EXAMEN-FINAL-Zavaleta
 npm ci
+cp .env.example .env
 npm start
-npm test
 ```
 
-Puerto 8080, configurable en `.env` (ver `.env.example`). `npm run dev` reinicia al guardar. Solicitudes manuales: `tests/requests.http`.
+La API escucha en http://localhost:8080. En Windows puede copiarse .env.example a .env manualmente. PORT permite cambiar el puerto. Los datos en RAM se pierden al reiniciar. La configuración de cotización está en .env.example.
+
+| Comando | Uso |
+|---|---|
+| npm start | Iniciar API |
+| npm run dev | Iniciar con recarga automática |
+| npm test | Ejecutar pruebas automatizadas |
+
+## Endpoints
+
+| Método | Ruta | Éxito | Función |
+|---|---|---|---|
+| POST | `/polizas` | 201 | Emite póliza |
+| GET | `/polizas` | 200 | Lista y pagina |
+| DELETE | `/polizas/:imei` | 200 | Anula póliza vigente |
+
+Los cuerpos usan JSON. Los errores controlados devuelven `{"errorMsg":"mensaje"}` con el código HTTP correspondiente.
 
 ## Arquitectura
 
-| Carpeta | Responsabilidad |
-| --- | --- |
+La solicitud pasa de routes a middlewares/schemas, controllers y useCases; los casos de uso reciben sus dependencias desde container y operan sobre models y DAO.
+
+| Archivo o carpeta | Responsabilidad |
+|---|---|
+| index.js | Arranque de Express, JSON, rutas y manejo global de errores |
 | config/ | Configuración |
-| container/ | Ensamblado e inyección |
-| routes/ | Endpoints y validación de entradas |
-| controllers/ | HTTP y estados de respuesta |
-| useCases/ | Operaciones y reglas del negocio |
-| models/ | Entidades y reglas propias del modelo |
-| schemas/ | Restricciones de body, params y query |
-| dao/ | Persistencia en RAM, una instancia por recurso |
-| middlewares/, errors/ | Validación y errores JSON |
-| alerts/, events/, notifications/ | Alertas y notificaciones opcionales |
-| tests/ | Pruebas unitarias y solicitudes HTTP |
+| container/container.js | Instancias de DAO e inyección directa de dependencias |
+| routes/routes.js | Endpoints y validaciones previas |
+| controllers/Controller.js | Entrada y respuesta HTTP |
+| schemas/ | Validación con Zod |
+| models/ | Entidades y reglas del dominio |
+| useCases/ | Operaciones y reglas de negocio |
+| dao/MemoryDao.js | Persistencia en memoria; copias con structuredClone |
+| notifications/consoleNotifier.js | Notificaciones simuladas por consola |
+| gateways/fakeCotizacion.js | Consulta externa simulada, inyectada desde container |
+| errors/ y middlewares/ | AppError, validación y errores HTTP |
+| tests/ | Pruebas automatizadas y solicitudes manuales |
 
-Flujo: ruta → validación → controlador → caso de uso → DAO. Los casos de uso reciben sus dependencias; no importan Express ni DAO concretos. El container conecta las capas.
+### Casos de uso
 
-## Endpoints de práctica
+| Archivo | Función |
+|---|---|
+| useCases/create.js | Impide IMEI vigente duplicado, consulta cotización, calcula, persiste y notifica. |
+| useCases/getAll.js | Ordena antes de paginar y devuelve total y página. |
+| useCases/remove.js | Anula la póliza vigente sin borrar historial y libera el IMEI. |
 
-| Método | Ruta | Estado |
-| --- | --- | --- |
-| GET | /items | 200 |
-| GET | /items/:id | 200 |
-| POST | /items | 201 |
-| PUT | /items/:id | 200 |
-| DELETE | /items/:id | 204 |
-| GET | /alerts | 200 |
+## Reglas y decisiones
 
-Entrada mínima: `{"name":"Ejemplo"}`. `value` y `limit` son números opcionales. GET admite `?name=ejemplo&sort=name` o `sort=-name`. PUT admite cambios parciales. El schema HTTP acepta IDs decimales enteros positivos seguros; el modelo y DAO también admiten IDs explícitos al adaptar el schema. `save` reemplaza el registro existente con el mismo ID. Los datos se pierden al reiniciar. Los errores devuelven `{"errorMsg":"..."}` y su estado correspondiente.
+- Cotización simulada asíncrona de 1000 ARS/USD por defecto; configurar COTIZACION_DOLAR. COTIZACION_ERROR=true simula error 502; no se consulta un precio de mercado real.
+- Prima básica 3%, premium 5,5%; APPLE recargo 10%. Se redondea la respuesta a dos decimales.
+- El listado incluye pólizas anuladas y vigentes. DELETE devuelve la póliza ANULADA; un IMEI se puede volver a emitir después de la baja.
+- Las escrituras se serializan en el container para evitar carreras en un único proceso; no hay transacciones entre DAOs distintos.
 
-## Alertas y notificaciones
+## Cómo probar
 
-El container inyecta una acción opcional (`onChange`) en create, update y remove. La acción consulta el estado actual y guarda o elimina la alerta en otro DAO antes de finalizar la operación. La regla está en `models/Alert.js`: valor mayor que límite. Se emite un evento para notificar por consola; el listener no modifica la persistencia y captura errores de notificación.
+Abrir tests/requests.http en VS Code con REST Client y ejecutar los bloques en orden. También pueden copiarse a Postman. Cambiar @baseUrl si se modifica PORT.
 
-Los dos DAO en RAM no forman una transacción. Si se cambia a una base de datos real, revisar la atomicidad de las escrituras relacionadas.
+| Paso | Resultado esperado | Solicitud |
+|---|---|---|
+| 1 | Emisión (201) | `POST /polizas` |
+| 2 | Duplicada (409) | `POST /polizas` |
+| 3 | Otra póliza (201) | `POST /polizas` |
+| 4 | Listar ordenadas (200) | `GET /polizas?page=1&limit=1&sort=-primaMensualArs` |
+| 5 | Anular (200) | `DELETE /polizas/123456789012345` |
+| 6 | Reemitir (201) | `POST /polizas` |
 
-## Adaptar a la consigna
+Para verificar 502, iniciar con COTIZACION_ERROR=true en .env y emitir una póliza nueva. Restablecer false para el flujo normal.
 
-1. Renombrar rutas y entidades, ajustar atributos del modelo y schema. Para otro recurso, instanciar otro DAO e inyectarlo en sus casos de uso.
-2. Reutilizar el middleware `validate`. Ejemplos: `z.string().regex(/^[a-zA-Z0-9]{8}$/)`, `z.enum(["A","B"])`, `z.number().positive()`, `z.boolean()`, `z.iso.datetime()`. No duplicar las validaciones.
-3. Si POST debe crear o actualizar por ID externo, ajustar el schema y utilizar `getById` y `save`. Resolver duplicados (409) o actualizaciones (200) según la consigna. Adaptar el JSON de respuesta si exige incluir una alerta.
-4. Para relaciones, inyectar ambos DAO y verificar que exista el recurso relacionado. Para consultas, usar filter, sort, reduce o slice según corresponda.
-5. Para notificaciones, adaptar el listener y el canal manteniendo el contrato `notify({ subject, body })`. Para correo o API externa, implementar e inyectar únicamente si se pide.
+Ejecutar `npm test` desde la raíz. Las pruebas usan un servidor Express aislado, sin necesidad de iniciar npm start. Modificar los datos al comienzo de tests/api.test.js y las comprobaciones explícitas del flujo.
 
-## Quitar componentes sobrantes
+## Adaptación
 
-- Sin alertas: quitar su registro, imports y argumentos onChange del container; eliminar alerts/, events/, notifications/, models/Alert.js, su ruta, controlador y prueba. Los cinco casos de uso funcionan sin el módulo. Retirar onChange de sus firmas y llamadas si no se utiliza.
-- Con alertas pero sin notificaciones: quitar events/, notifications/, registerAlertListeners.js y las conexiones del container; llamar syncAlert sin onAlert y retirar ese parámetro si no se usa.
-- Sin filtros: quitar querySchema, validateQuery de la ruta y el paso de filtros al caso de uso.
-- Sin alguna operación CRUD: quitar ruta, método del controlador, referencia del container, caso de uso y método DAO si queda sin uso.
-
-Actualizar las pruebas, solicitudes y README de acuerdo con lo que se entregue.
-
-## Entrega
-
-Verificar instalación, arranque, endpoints, entradas inválidas y reglas de negocio. Ejecutar `npm test` y las solicitudes HTTP. Eliminar archivos, imports y código no utilizado; no dejar código comentado. Revisar `git status` y `git ls-files`: no subir `.env`, secretos ni `node_modules/`. Entregar la URL pública solicitada.
+Cambiar los modelos, schemas y casos de uso según la consigna; ajustar rutas, controlador y container. Actualizar los ejemplos y tests. Quitar código no utilizado. No versionar .env ni node_modules.

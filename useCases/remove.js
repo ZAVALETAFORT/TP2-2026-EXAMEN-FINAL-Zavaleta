@@ -1,6 +1,7 @@
-// Elimina el recurso y permite limpiar los datos relacionados por inyección.
-export default async function remove(id, dao, onChange) {
-  const deleted = await dao.delete(id);
-  if (deleted) await onChange?.(id);
-  return deleted;
+import AppError from "../errors/AppError.js";
+
+export default async function remove(imei, polizasDao) {
+  const vigente = (await polizasDao.getAll()).find((p) => p.imei === imei && p.estado === "VIGENTE");
+  if (!vigente) throw new AppError("Póliza vigente no encontrada", 404);
+  return polizasDao.update(vigente.id, { estado: "ANULADA" });
 }

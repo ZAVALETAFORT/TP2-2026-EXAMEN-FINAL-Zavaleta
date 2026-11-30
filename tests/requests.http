@@ -1,40 +1,61 @@
-@base = http://localhost:8080
+@baseUrl = http://localhost:8080
 
-### Crear un recurso común
-POST {{base}}/items
+# Ejecutar en orden con REST Client. Reiniciar la API para repetir.
+
+### Emisión (201)
+POST {{baseUrl}}/polizas
 Content-Type: application/json
 
-{"name":"Ejemplo","value":10}
+{
+  "imei": "123456789012345",
+  "titularDni": "12345678",
+  "titularEmail": "titular@test.com",
+  "marca": "APPLE",
+  "valorEquipoUsd": 1000,
+  "plan": "PREMIUM"
+}
 
-### Listar, filtrar y ordenar
-GET {{base}}/items?name=ejemplo&sort=name
-
-### Obtener por ID
-GET {{base}}/items/1
-
-### Actualizar y generar alerta
-PUT {{base}}/items/1
+### Duplicada (409)
+POST {{baseUrl}}/polizas
 Content-Type: application/json
 
-{"value":40,"limit":35}
+{
+  "imei": "123456789012345",
+  "titularDni": "12345678",
+  "titularEmail": "titular@test.com",
+  "marca": "APPLE",
+  "valorEquipoUsd": 1000,
+  "plan": "PREMIUM"
+}
 
-### Consultar alertas activas
-GET {{base}}/alerts
-
-### Normalizar valor
-PUT {{base}}/items/1
+### Otra póliza (201)
+POST {{baseUrl}}/polizas
 Content-Type: application/json
 
-{"value":35}
+{
+  "imei": "123456789012346",
+  "titularDni": "12345678",
+  "titularEmail": "titular@test.com",
+  "marca": "SAMSUNG",
+  "valorEquipoUsd": 1000,
+  "plan": "BASICO"
+}
 
-###
-GET {{base}}/alerts
+### Listar ordenadas (200)
+GET {{baseUrl}}/polizas?page=1&limit=1&sort=-primaMensualArs
 
-### Eliminar
-DELETE {{base}}/items/1
+### Anular (200)
+DELETE {{baseUrl}}/polizas/123456789012345
 
-### Validación: devuelve 400
-POST {{base}}/items
+### Reemitir (201)
+POST {{baseUrl}}/polizas
 Content-Type: application/json
 
-{"name":"","value":"incorrecto"}
+{
+  "imei": "123456789012345",
+  "titularDni": "12345678",
+  "titularEmail": "titular@test.com",
+  "marca": "APPLE",
+  "valorEquipoUsd": 1000,
+  "plan": "PREMIUM"
+}

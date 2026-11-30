@@ -1,5 +1,4 @@
-// DAO en RAM: cada instancia tiene un array independiente.
-// Los métodos async permiten sustituirlo por otro adaptador.
+// Cada instancia conserva un array independiente. Las lecturas devuelven copias.
 export default class MemoryDao {
   #items = [];
   #nextId = 1;
@@ -8,11 +7,7 @@ export default class MemoryDao {
     return structuredClone(this.#items);
   }
 
-  async getById(id) {
-    return structuredClone(this.#items.find(item => item.id === id) ?? null);
-  }
-
-  // Conserva un ID explícito o genera uno numérico libre. Guarda o reemplaza.
+  // Guarda o reemplaza por clave. Si no hay ID, genera uno numérico libre.
   async save(data) {
     while (this.#items.some(item => item.id === this.#nextId)) this.#nextId++;
     const id = data.id ?? this.#nextId++;
@@ -23,17 +18,9 @@ export default class MemoryDao {
     return structuredClone(item);
   }
 
-  // Actualiza campos sin permitir cambiar el ID.
   async update(id, changes) {
     const item = this.#items.find(item => item.id === id);
     if (!item) return null;
     return this.save({ ...item, ...changes, id });
-  }
-
-  async delete(id) {
-    const index = this.#items.findIndex(item => item.id === id);
-    if (index === -1) return false;
-    this.#items.splice(index, 1);
-    return true;
   }
 }

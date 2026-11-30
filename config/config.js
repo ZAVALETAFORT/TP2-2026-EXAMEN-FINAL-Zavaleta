@@ -1,6 +1,4 @@
-// Puerto configurable por entorno, con un valor por defecto.
+// Configuración del servidor y del gateway simulado.
 export const PORT = Number(process.env.PORT ?? 8080);
-
-if (!Number.isInteger(PORT) || PORT < 1 || PORT > 65535) {
-  throw new Error("PORT inválido");
-}
+export const COTIZACION_DOLAR = Number(process.env.COTIZACION_DOLAR ?? 1000);
+export const COTIZACION_ERROR = process.env.COTIZACION_ERROR === "true";

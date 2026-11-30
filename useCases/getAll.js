@@ -1,7 +1,6 @@
-// Consulta en memoria: ejemplo de filtro por texto y ordenamiento.
-export default async function getAll(dao, { name, sort } = {}) {
-  let items = await dao.getAll();
-  if (name) items = items.filter(item => item.name.toLowerCase().includes(name.toLowerCase()));
-  if (sort) items.sort((a, b) => sort === "name" ? a.name.localeCompare(b.name) : b.name.localeCompare(a.name));
-  return items;
+export default async function getAll(dao, { page = 1, limit = 5, sort } = {}) {
+  const polizas = await dao.getAll();
+  if (sort) polizas.sort((a, b) => (a.primaMensualArs - b.primaMensualArs) * (sort.startsWith("-") ? -1 : 1));
+  const inicio = (page - 1) * limit;
+  return { page, limit, total: polizas.length, polizas: polizas.slice(inicio, inicio + limit) };
 }
