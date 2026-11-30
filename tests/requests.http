@@ -1,40 +1,55 @@
-@base = http://localhost:8080
+@baseUrl = http://localhost:8080
 
-### Crear un recurso común
-POST {{base}}/items
+# Ejecutar en orden con REST Client. Reiniciar la API para repetir.
+
+### Alta (201)
+POST {{baseUrl}}/tarjetas
 Content-Type: application/json
 
-{"name":"Ejemplo","value":10}
+{
+  "numeroTarjeta": "123456789012",
+  "saldoInicial": 800
+}
 
-### Listar, filtrar y ordenar
-GET {{base}}/items?name=ejemplo&sort=name
-
-### Obtener por ID
-GET {{base}}/items/1
-
-### Actualizar y generar alerta
-PUT {{base}}/items/1
+### Hora pico (200)
+POST {{baseUrl}}/validaciones
 Content-Type: application/json
 
-{"value":40,"limit":35}
+{
+  "numeroTarjeta": "123456789012",
+  "estacion": "RETIRO",
+  "timestamp": "2026-07-15T08:30:00Z"
+}
 
-### Consultar alertas activas
-GET {{base}}/alerts
-
-### Normalizar valor
-PUT {{base}}/items/1
+### Fuera de pico (200), saldo -1000
+POST {{baseUrl}}/validaciones
 Content-Type: application/json
 
-{"value":35}
+{
+  "numeroTarjeta": "123456789012",
+  "estacion": "RETIRO",
+  "timestamp": "2026-07-15T11:00:00Z"
+}
 
-###
-GET {{base}}/alerts
-
-### Eliminar
-DELETE {{base}}/items/1
-
-### Validación: devuelve 400
-POST {{base}}/items
+### Saldo insuficiente (402)
+POST {{baseUrl}}/validaciones
 Content-Type: application/json
 
-{"name":"","value":"incorrecto"}
+{
+  "numeroTarjeta": "123456789012",
+  "estacion": "RETIRO",
+  "timestamp": "2026-07-15T11:10:00Z"
+}
+
+### Viaje imposible (403)
+POST {{baseUrl}}/validaciones
+Content-Type: application/json
+
+{
+  "numeroTarjeta": "123456789012",
+  "estacion": "TIGRE",
+  "timestamp": "2026-07-15T11:04:00Z"
+}
+
+### Historial y bloqueo (200)
+GET {{baseUrl}}/tarjetas/123456789012/historial

@@ -1,14 +1,15 @@
 import { Router } from "express";
-import validate, { validateParams, validateQuery } from "../middlewares/validate.js";
-import { idSchema, createSchema, updateSchema, querySchema } from "../schemas/itemSchema.js";
+import validate, { validateParams } from "../middlewares/validate.js";
+import { createSchema as tarjetaSchema, numeroSchema } from "../schemas/tarjetaSchema.js";
+import { createSchema as validacionSchema } from "../schemas/validacionSchema.js";
 
-// Cada ruta valida su entrada antes de invocar al controlador.
+// Solo las rutas solicitadas en la consigna.
 export default function createRoutes(controller) {
   const router = Router();
-  router.get("/", validateQuery(querySchema), controller.list);
-  router.get("/:id", validateParams(idSchema), controller.get);
-  router.post("/", validate(createSchema), controller.create);
-  router.put("/:id", validateParams(idSchema), validate(updateSchema), controller.update);
-  router.delete("/:id", validateParams(idSchema), controller.remove);
+
+  router.post("/tarjetas", validate(tarjetaSchema), controller.create);
+  router.post("/validaciones", validate(validacionSchema), controller.validar);
+  router.get("/tarjetas/:numeroTarjeta/historial", validateParams(numeroSchema), controller.historial);
+
   return router;
 }
