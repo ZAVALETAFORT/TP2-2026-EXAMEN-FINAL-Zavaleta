@@ -1,40 +1,11 @@
 @base = http://localhost:8080
-
-### Crear un recurso común
-POST {{base}}/items
+POST {{base}}/telemetria
 Content-Type: application/json
 
-{"name":"Ejemplo","value":10}
-
-### Listar, filtrar y ordenar
-GET {{base}}/items?name=ejemplo&sort=name
-
-### Obtener por ID
-GET {{base}}/items/1
-
-### Actualizar y generar alerta
-PUT {{base}}/items/1
-Content-Type: application/json
-
-{"value":40,"limit":35}
-
-### Consultar alertas activas
-GET {{base}}/alerts
-
-### Normalizar valor
-PUT {{base}}/items/1
-Content-Type: application/json
-
-{"value":35}
+{"patente":"AE452KL","velocidad":125,"combustible":10,"timestamp":"2026-07-15T14:20:00Z"}
 
 ###
-GET {{base}}/alerts
+GET {{base}}/vehiculos
 
-### Eliminar
-DELETE {{base}}/items/1
-
-### Validación: devuelve 400
-POST {{base}}/items
-Content-Type: application/json
-
-{"name":"","value":"incorrecto"}
+###
+GET {{base}}/vehiculos/AE452KL/incidentes
