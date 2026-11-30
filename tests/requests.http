@@ -1,23 +1,53 @@
-@base = http://localhost:8080
-POST {{base}}/cuentas
+@baseUrl = http://localhost:8080
+
+# Ejecutar en orden desde un servidor recién iniciado.
+# Los datos viven en RAM. Reiniciar para repetir desde cero.
+
+### Crear origen (201)
+POST {{baseUrl}}/cuentas
 Content-Type: application/json
 
-{"alias":"juan.perez.mp","titular":"Juan","saldoInicial":1000000}
+{
+  "alias": "juan.perez.mp",
+  "titular": "Juan",
+  "saldoInicial": 1000000
+}
 
-###
-POST {{base}}/cuentas
+### Crear destino (201)
+POST {{baseUrl}}/cuentas
 Content-Type: application/json
 
-{"alias":"ana.garcia.mp","titular":"Ana","saldoInicial":0}
+{
+  "alias": "ana.garcia.mp",
+  "titular": "Ana",
+  "saldoInicial": 0
+}
 
-###
-POST {{base}}/transferencias
+### Transferir 650000: sospechosa (201)
+POST {{baseUrl}}/transferencias
 Content-Type: application/json
 
-{"aliasOrigen":"juan.perez.mp","aliasDestino":"ana.garcia.mp","monto":650000}
+{
+  "aliasOrigen": "juan.perez.mp",
+  "aliasDestino": "ana.garcia.mp",
+  "monto": 650000
+}
 
-###
-GET {{base}}/cuentas/juan.perez.mp
+### Fondos insuficientes (400)
+POST {{baseUrl}}/transferencias
+Content-Type: application/json
 
-###
-GET {{base}}/auditoria/sospechosas
+{
+  "aliasOrigen": "juan.perez.mp",
+  "aliasDestino": "ana.garcia.mp",
+  "monto": 400000
+}
+
+### Saldo origen: 350000 (200)
+GET {{baseUrl}}/cuentas/juan.perez.mp
+
+### Saldo destino: 650000 (200)
+GET {{baseUrl}}/cuentas/ana.garcia.mp
+
+### Auditoría (200)
+GET {{baseUrl}}/auditoria/sospechosas
