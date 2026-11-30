@@ -1,12 +1,36 @@
-@base = http://localhost:8080
-POST {{base}}/turnos
+@baseUrl = http://localhost:8080
+
+# Ejecutar en orden desde un servidor recién iniciado.
+# Los datos viven en RAM. Reiniciar para repetir desde cero.
+
+### Alta (201)
+# @name alta
+POST {{baseUrl}}/turnos
 Content-Type: application/json
 
-{"dni":"38456123","paciente":"Laura Gómez","especialidad":"CARDIOLOGIA","fecha":"2026-08-10"}
+{
+  "dni": "38456123",
+  "paciente": "Laura Gómez",
+  "especialidad": "CARDIOLOGIA",
+  "fecha": "2026-08-10"
+}
 
-###
-GET {{base}}/turnos?especialidad=CARDIOLOGIA&fecha=2026-08-10
+### Duplicado (409)
+POST {{baseUrl}}/turnos
+Content-Type: application/json
 
-###
-# Sustituir por el UUID obtenido en POST.
-DELETE {{base}}/turnos/ID
+{
+  "dni": "38456123",
+  "paciente": "Laura Gómez",
+  "especialidad": "CARDIOLOGIA",
+  "fecha": "2026-08-10"
+}
+
+### Listar por especialidad y fecha (200)
+GET {{baseUrl}}/turnos?especialidad=CARDIOLOGIA&fecha=2026-08-10
+
+### Cancelar (204): usa el ID devuelto por alta
+DELETE {{baseUrl}}/turnos/{{alta.response.body.$.id}}
+
+### Cancelar nuevamente (404)
+DELETE {{baseUrl}}/turnos/{{alta.response.body.$.id}}

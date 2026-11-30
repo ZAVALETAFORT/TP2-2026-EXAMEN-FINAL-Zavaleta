@@ -1,8 +1,27 @@
+import MemoryDao from "../dao/MemoryDao.js";
 import Controller from "../controllers/Controller.js";
 import createRoutes from "../routes/routes.js";
-import buildUseCases from "../factories/useCasesFactory.js";
+import consoleNotifier from "../notifications/consoleNotifier.js";
+import create from "../useCases/create.js";
+import getAll from "../useCases/getAll.js";
+import remove from "../useCases/remove.js";
 
-// El container conecta el router con el controlador ya ensamblado.
+// Ensamblado: instancia DAO, inyecta dependencias y monta las rutas.
 export default function buildContainer() {
-  return createRoutes(new Controller(buildUseCases()));
+  const dao = new MemoryDao();
+
+  // En RAM, evita que dos escrituras simultáneas validen el mismo estado.
+  let pending = Promise.resolve();
+  const write = action => {
+    const result = pending.then(action);
+    pending = result.catch(() => {});
+    return result;
+  };
+
+  const controller = new Controller({
+    create: data => write(() => create(data, dao, consoleNotifier)),
+    getAll: filters => getAll(dao, filters),
+    remove: id => write(() => remove(id, dao))
+  });
+  return createRoutes(controller);
 }
