@@ -1,5 +1,6 @@
 import { Router } from "express";
 import MemoryDao from "../dao/MemoryDao.js";
+import Item from "../models/Item.js";
 import Controller from "../controllers/Controller.js";
 import createRoutes from "../routes/routes.js";
 import create from "../useCases/create.js";
@@ -7,32 +8,33 @@ import getAll from "../useCases/getAll.js";
 import getById from "../useCases/getById.js";
 import update from "../useCases/update.js";
 import remove from "../useCases/remove.js";
-import createEventBus from "../events/eventBus.js";
-import EVENTS from "../events/eventNames.js";
-import registerAlertListeners from "../alerts/registerAlertListeners.js";
 import syncAlert from "../alerts/syncAlert.js";
 import consoleNotifier from "../notifications/consoleNotifier.js";
 import createAlertsController from "../controllers/alertsController.js";
 import createAlertsRoutes from "../routes/alertsRoutes.js";
 
-// Ensamblado: instancia las dependencias y conecta las capas.
+// Único lugar de ensamblado e inyección de dependencias.
 export default function buildContainer() {
   const dao = new MemoryDao();
 
-  // Módulo opcional de alertas: el CRUD no conoce sus componentes.
+  // Alertas opcionales: otro DAO independiente y un canal inyectado.
   const alertsDao = new MemoryDao();
-  const events = createEventBus();
-  registerAlertListeners(events, consoleNotifier);
-  const onAlert = alert => events.emit(EVENTS.ALERT_ACTIVE, alert);
-  const onChange = id => syncAlert(id, dao, alertsDao, onAlert);
+  const onChange = (id) => syncAlert(id, dao, alertsDao, consoleNotifier);
 
-  // Inyecta DAO y operaciones en el controlador.
+  // Serializa operaciones de escritura para no validar estados desactualizados.
+  let pending = Promise.resolve();
+  const write = (action) => {
+    const result = pending.then(action);
+    pending = result.catch(() => {});
+    return result;
+  };
+
   const controller = new Controller({
-    create: data => create(data, dao, onChange),
-    getAll: filters => getAll(dao, filters),
-    getById: id => getById(id, dao),
-    update: (id, changes) => update(id, changes, dao, onChange),
-    remove: id => remove(id, dao, onChange)
+    create: (data) => write(() => create(data, dao, Item, onChange)),
+    getAll: (filters) => getAll(dao, filters),
+    getById: (id) => getById(id, dao),
+    update: (id, changes) => write(() => update(id, changes, dao, onChange)),
+    remove: (id) => write(() => remove(id, dao, onChange)),
   });
 
   const router = Router();

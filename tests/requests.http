@@ -1,40 +1,63 @@
-@base = http://localhost:8080
+@baseUrl = http://localhost:8080
 
-### Crear un recurso común
-POST {{base}}/items
+# Ejecutar en orden con REST Client. Reiniciar para limpiar la memoria.
+
+### Alta (201)
+# @name alta
+POST {{baseUrl}}/items
 Content-Type: application/json
 
-{"name":"Ejemplo","value":10}
+{
+  "name": "Ejemplo",
+  "value": 10,
+  "limit": 35
+}
 
-### Listar, filtrar y ordenar
-GET {{base}}/items?name=ejemplo&sort=name
+### Lista completa (200)
+GET {{baseUrl}}/items
 
-### Obtener por ID
-GET {{base}}/items/1
+### Filtros, orden y paginación (200)
+GET {{baseUrl}}/items?name=ejemplo&value=10&sort=-value&page=1&limit=5
 
-### Actualizar y generar alerta
-PUT {{base}}/items/1
+### Consultar ID creado (200)
+GET {{baseUrl}}/items/{{alta.response.body.$.id}}
+
+### Actualizar y activar alerta (200)
+PUT {{baseUrl}}/items/{{alta.response.body.$.id}}
 Content-Type: application/json
 
-{"value":40,"limit":35}
+{
+  "value": 40
+}
 
-### Consultar alertas activas
-GET {{base}}/alerts
+### Alertas activas (200)
+GET {{baseUrl}}/alerts
 
-### Normalizar valor
-PUT {{base}}/items/1
+### Normalizar valor (200)
+PUT {{baseUrl}}/items/{{alta.response.body.$.id}}
 Content-Type: application/json
 
-{"value":35}
+{
+  "value": 35
+}
 
-###
-GET {{base}}/alerts
+### Sin alertas (200)
+GET {{baseUrl}}/alerts
 
-### Eliminar
-DELETE {{base}}/items/1
+### Eliminar (204)
+DELETE {{baseUrl}}/items/{{alta.response.body.$.id}}
 
-### Validación: devuelve 400
-POST {{base}}/items
+### Recurso inexistente (404)
+GET {{baseUrl}}/items/{{alta.response.body.$.id}}
+
+### Body inválido (400)
+POST {{baseUrl}}/items
 Content-Type: application/json
 
-{"name":"","value":"incorrecto"}
+{
+  "name": "",
+  "value": "incorrecto"
+}
+
+### Query inválida (400)
+GET {{baseUrl}}/items?page=0

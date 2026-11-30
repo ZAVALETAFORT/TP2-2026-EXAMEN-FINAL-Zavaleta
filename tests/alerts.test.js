@@ -1,23 +1,32 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import MemoryDao from "../dao/MemoryDao.js";
-import createEventBus from "../events/eventBus.js";
-import EVENTS from "../events/eventNames.js";
-import registerAlertListeners from "../alerts/registerAlertListeners.js";
+import Item from "../models/Item.js";
 import syncAlert from "../alerts/syncAlert.js";
 import create from "../useCases/create.js";
 import update from "../useCases/update.js";
 import remove from "../useCases/remove.js";
 
-test("Alertas activas antes de responder y notificación independiente", async () => {
-  const dao = new MemoryDao(), alerts = new MemoryDao(), events = createEventBus();
+const data = { name: "A", value: 40, limit: 35 };
+
+// La alerta se guarda antes de notificar y se retira al normalizar o borrar.
+test("Alertas activas y fallo de notificación", async () => {
+  const dao = new MemoryDao();
+  const alerts = new MemoryDao();
   const messages = [];
-  registerAlertListeners(events, { notify: async message => messages.push(message) });
-  const onChange = id => syncAlert(id, dao, alerts, alert => events.emit(EVENTS.ALERT_ACTIVE, alert));
-  const item = await create({ name: "A", value: 40, limit: 35 }, dao, onChange);
+  const notifier = {
+    async notify(message) {
+      assert.equal((await alerts.getAll()).length, 1);
+      messages.push(message);
+      if (messages.length === 2) throw new Error("Fallo simulado");
+    },
+  };
+  const onChange = (id) => syncAlert(id, dao, alerts, notifier);
+
+  const item = await create(data, dao, Item, onChange);
   assert.equal((await alerts.getById(item.id)).alert, "Límite superado");
   await update(item.id, { value: 41 }, dao, onChange);
-  assert.equal((await alerts.getAll()).length, 1);
+  assert.equal((await alerts.getById(item.id)).value, 41);
   await update(item.id, { value: 35 }, dao, onChange);
   assert.deepEqual(await alerts.getAll(), []);
   await update(item.id, { value: 36 }, dao, onChange);
