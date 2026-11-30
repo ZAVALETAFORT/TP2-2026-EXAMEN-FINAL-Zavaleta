@@ -1,40 +1,15 @@
 @base = http://localhost:8080
-
-### Crear un recurso común
-POST {{base}}/items
+POST {{base}}/tickets
 Content-Type: application/json
 
-{"name":"Ejemplo","value":10}
-
-### Listar, filtrar y ordenar
-GET {{base}}/items?name=ejemplo&sort=name
-
-### Obtener por ID
-GET {{base}}/items/1
-
-### Actualizar y generar alerta
-PUT {{base}}/items/1
-Content-Type: application/json
-
-{"value":40,"limit":35}
-
-### Consultar alertas activas
-GET {{base}}/alerts
-
-### Normalizar valor
-PUT {{base}}/items/1
-Content-Type: application/json
-
-{"value":35}
+{"clienteEmail":"soporte@empresa.com","categoria":"INFRAESTRUCTURA","descripcion":"Caída total del servidor de base de datos","usuariosAfectados":120}
 
 ###
-GET {{base}}/alerts
+GET {{base}}/tickets?prioridad=CRITICA&estado=ABIERTO
 
-### Eliminar
-DELETE {{base}}/items/1
-
-### Validación: devuelve 400
-POST {{base}}/items
+###
+# Sustituir ID por el UUID obtenido del POST.
+PATCH {{base}}/tickets/ID
 Content-Type: application/json
 
-{"name":"","value":"incorrecto"}
+{"estado":"RESUELTO"}

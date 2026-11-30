@@ -30,10 +30,4 @@ export default class MemoryDao {
     return this.save({ ...item, ...changes, id });
   }
 
-  async delete(id) {
-    const index = this.#items.findIndex(item => item.id === id);
-    if (index === -1) return false;
-    this.#items.splice(index, 1);
-    return true;
-  }
 }
