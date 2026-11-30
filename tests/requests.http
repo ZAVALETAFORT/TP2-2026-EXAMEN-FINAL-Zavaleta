@@ -1,40 +1,17 @@
 @base = http://localhost:8080
-
-### Crear un recurso común
-POST {{base}}/items
+POST {{base}}/movimientos
 Content-Type: application/json
 
-{"name":"Ejemplo","value":10}
-
-### Listar, filtrar y ordenar
-GET {{base}}/items?name=ejemplo&sort=name
-
-### Obtener por ID
-GET {{base}}/items/1
-
-### Actualizar y generar alerta
-PUT {{base}}/items/1
-Content-Type: application/json
-
-{"value":40,"limit":35}
-
-### Consultar alertas activas
-GET {{base}}/alerts
-
-### Normalizar valor
-PUT {{base}}/items/1
-Content-Type: application/json
-
-{"value":35}
+{"sku":"PRD99A","nombre":"Teclado Mecánico","tipo":"INGRESO","cantidad":10}
 
 ###
-GET {{base}}/alerts
-
-### Eliminar
-DELETE {{base}}/items/1
-
-### Validación: devuelve 400
-POST {{base}}/items
+POST {{base}}/movimientos
 Content-Type: application/json
 
-{"name":"","value":"incorrecto"}
+{"sku":"PRD99A","tipo":"EGRESO","cantidad":7}
+
+###
+GET {{base}}/productos
+
+###
+GET {{base}}/alertas-stock
