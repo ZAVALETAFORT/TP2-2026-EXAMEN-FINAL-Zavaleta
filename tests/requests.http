@@ -1,40 +1,58 @@
-@base = http://localhost:8080
+@baseUrl = http://localhost:8080
 
-### Crear un recurso común
-POST {{base}}/items
+# Ejecutar en orden con REST Client. Reiniciar la API para repetir.
+
+### Crear curso (201)
+POST {{baseUrl}}/cursos
 Content-Type: application/json
 
-{"name":"Ejemplo","value":10}
+{
+  "codigo": "TP2-01",
+  "nombre": "Taller de Programación 2",
+  "cupoMaximo": 1,
+  "turno": "NOCHE"
+}
 
-### Listar, filtrar y ordenar
-GET {{base}}/items?name=ejemplo&sort=name
-
-### Obtener por ID
-GET {{base}}/items/1
-
-### Actualizar y generar alerta
-PUT {{base}}/items/1
+### Crear otro curso del mismo turno (201)
+POST {{baseUrl}}/cursos
 Content-Type: application/json
 
-{"value":40,"limit":35}
+{
+  "codigo": "TP2-02",
+  "nombre": "Taller de Programación 2",
+  "cupoMaximo": 3,
+  "turno": "NOCHE"
+}
 
-### Consultar alertas activas
-GET {{base}}/alerts
-
-### Normalizar valor
-PUT {{base}}/items/1
+### Inscripción y cierre (201)
+POST {{baseUrl}}/inscripciones
 Content-Type: application/json
 
-{"value":35}
+{
+  "legajoAlumno": "12345678",
+  "emailAlumno": "alumno@test.com",
+  "codigoCurso": "TP2-01"
+}
 
-###
-GET {{base}}/alerts
-
-### Eliminar
-DELETE {{base}}/items/1
-
-### Validación: devuelve 400
-POST {{base}}/items
+### Superposición horaria (409)
+POST {{baseUrl}}/inscripciones
 Content-Type: application/json
 
-{"name":"","value":"incorrecto"}
+{
+  "legajoAlumno": "12345678",
+  "emailAlumno": "alumno@test.com",
+  "codigoCurso": "TP2-02"
+}
+
+### Curso cerrado (400)
+POST {{baseUrl}}/inscripciones
+Content-Type: application/json
+
+{
+  "legajoAlumno": "87654321",
+  "emailAlumno": "alumno@test.com",
+  "codigoCurso": "TP2-01"
+}
+
+### Consultar inscriptos (200)
+GET {{baseUrl}}/cursos/TP2-01/inscriptos

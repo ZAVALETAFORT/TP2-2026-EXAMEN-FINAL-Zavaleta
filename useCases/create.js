@@ -1,8 +1,7 @@
-import Item from "../models/Item.js";
+import AppError from "../errors/AppError.js";
+import Curso from "../models/Curso.js";
 
-// Guarda la entidad; la acción adicional es opcional y se inyecta.
-export default async function create(data, dao, onChange) {
-  const item = await dao.save(new Item(data));
-  await onChange?.(item.id);
-  return item;
+export default async function create(data, cursosDao) {
+  if (await cursosDao.getById(data.codigo)) throw new AppError("Código de curso duplicado", 409);
+  return cursosDao.save(new Curso(data));
 }
