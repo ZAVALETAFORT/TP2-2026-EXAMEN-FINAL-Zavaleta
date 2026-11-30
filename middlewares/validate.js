@@ -7,10 +7,7 @@ export default function validate(schema, target = "body") {
     if (!result.success) {
       return next(new AppError(result.error.issues[0].message));
     }
-    // Express 5 expone query como getter.
-    if (target === "query") {
-      Object.defineProperty(req, "query", { value: result.data, writable: true, configurable: true });
-    } else if (target === "params") {
+    if (target === "params") {
       Object.assign(req.params, result.data);
     } else {
       req.body = result.data;
@@ -20,4 +17,3 @@ export default function validate(schema, target = "body") {
 }
 
 export const validateParams = schema => validate(schema, "params");
-export const validateQuery = schema => validate(schema, "query");
