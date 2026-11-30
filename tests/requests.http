@@ -1,17 +1,41 @@
-@base = http://localhost:8080
-POST {{base}}/movimientos
+@baseUrl = http://localhost:8080
+
+# Ejecutar en orden desde un servidor recién iniciado.
+# Los datos viven en RAM. Reiniciar para repetir desde cero.
+
+### Alta con 10 unidades (201)
+POST {{baseUrl}}/movimientos
 Content-Type: application/json
 
-{"sku":"PRD99A","nombre":"Teclado Mecánico","tipo":"INGRESO","cantidad":10}
+{
+  "sku": "PRD99A",
+  "nombre": "Teclado Mecánico",
+  "tipo": "INGRESO",
+  "cantidad": 10
+}
 
-###
-POST {{base}}/movimientos
+### Egreso inválido: stock insuficiente (400)
+POST {{baseUrl}}/movimientos
 Content-Type: application/json
 
-{"sku":"PRD99A","tipo":"EGRESO","cantidad":7}
+{
+  "sku": "PRD99A",
+  "tipo": "EGRESO",
+  "cantidad": 11
+}
 
-###
-GET {{base}}/productos
+### Egreso de 7: stock 3, alerta (200)
+POST {{baseUrl}}/movimientos
+Content-Type: application/json
 
-###
-GET {{base}}/alertas-stock
+{
+  "sku": "PRD99A",
+  "tipo": "EGRESO",
+  "cantidad": 7
+}
+
+### Productos (200)
+GET {{baseUrl}}/productos
+
+### Historial de alertas (200)
+GET {{baseUrl}}/alertas-stock
