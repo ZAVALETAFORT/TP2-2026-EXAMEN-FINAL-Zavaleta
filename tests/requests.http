@@ -1,11 +1,35 @@
-@base = http://localhost:8080
-POST {{base}}/telemetria
+@baseUrl = http://localhost:8080
+
+# Ejecutar en orden desde un servidor recién iniciado.
+# Los datos viven en RAM. Reiniciar para repetir desde cero.
+
+### Lectura con ambos incidentes (200)
+POST {{baseUrl}}/telemetria
 Content-Type: application/json
 
-{"patente":"AE452KL","velocidad":125,"combustible":10,"timestamp":"2026-07-15T14:20:00Z"}
+{
+  "patente": "AE452KL",
+  "velocidad": 125,
+  "combustible": 10,
+  "timestamp": "2026-07-15T14:20:00Z"
+}
 
-###
-GET {{base}}/vehiculos
+### Lectura normal (200)
+POST {{baseUrl}}/telemetria
+Content-Type: application/json
 
-###
-GET {{base}}/vehiculos/AE452KL/incidentes
+{
+  "patente": "AE452KL",
+  "velocidad": 110,
+  "combustible": 15,
+  "timestamp": "2026-07-15T14:21:00Z"
+}
+
+### Última lectura (200)
+GET {{baseUrl}}/vehiculos
+
+### Historial (200)
+GET {{baseUrl}}/vehiculos/AE452KL/incidentes
+
+### Vehículo inexistente (404)
+GET {{baseUrl}}/vehiculos/ZZ999ZZ/incidentes
