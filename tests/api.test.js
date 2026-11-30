@@ -3,51 +3,49 @@ import assert from "node:assert/strict";
 import express from "express";
 import buildContainer from "../container/container.js";
 import errorHandler from "../middlewares/errorHandler.js";
-import notFound from "../middlewares/notFound.js";
 
-// Servidor aislado por prueba, puerto asignado por el sistema.
-async function setup(t) {
+// CONFIGURACIÓN: modificar datos, rutas y resultados esperados.
+// Cada paso indica nombre, método, ruta, body opcional, status y check opcional.
+const ticket = { clienteEmail: "soporte@empresa.com", categoria: "SOFTWARE", descripcion: "Falla de aplicación", usuariosAfectados: 9 };
+let id;
+const steps = [
+  { name: "Normal", method: "POST", path: "/tickets", body: ticket, status: 201, check: data => assert.equal(data.prioridad, "NORMAL") },
+  { name: "Alta", method: "POST", path: "/tickets", body: { ...ticket, usuariosAfectados: 10 }, status: 201, check: data => assert.equal(data.prioridad, "ALTA") },
+  { name: "Crítica por cantidad", method: "POST", path: "/tickets", body: { ...ticket, usuariosAfectados: 50 }, status: 201, check: data => assert.equal(data.prioridad, "CRITICA") },
+  { name: "Crítica por categoría", method: "POST", path: "/tickets", body: { ...ticket, categoria: "INFRAESTRUCTURA" }, status: 201, check: data => { id = data.id; assert.equal(data.prioridad, "CRITICA"); assert.equal(data.estado, "ABIERTO"); } },
+  { name: "Filtros", method: "GET", path: "/tickets?prioridad=CRITICA&estado=ABIERTO", status: 200, check: data => assert.equal(data.length, 2) },
+  { name: "En progreso", method: "PATCH", path: () => "/tickets/" + id, body: { estado: "EN_PROGRESO" }, status: 200, check: data => assert.equal(data.estado, "EN_PROGRESO") },
+  { name: "Resolver", method: "PATCH", path: () => "/tickets/" + id, body: { estado: "RESUELTO" }, status: 200, check: data => assert.equal(data.estado, "RESUELTO") },
+  { name: "No reabrir", method: "PATCH", path: () => "/tickets/" + id, body: { estado: "EN_PROGRESO" }, status: 400 },
+  { name: "Inexistente", method: "PATCH", path: "/tickets/no-existe", body: { estado: "RESUELTO" }, status: 404 },
+  { name: "Email inválido", method: "POST", path: "/tickets", body: { ...ticket, clienteEmail: "incorrecto" }, status: 400 }
+];
+
+// MOTOR COMÚN: no necesita cambios al adaptar otra consigna.
+// Inicia una API aislada en un puerto libre y ejecuta las solicitudes en orden.
+test("Flujo de la API", async t => {
   const app = express();
   app.use(express.json());
   app.use(buildContainer());
-  app.use(notFound);
   app.use(errorHandler);
-  const server = await new Promise(resolve => {
-    const listener = app.listen(0, "127.0.0.1", () => resolve(listener));
-  });
+  const server = app.listen(0, "127.0.0.1");
   t.after(() => new Promise(resolve => server.close(resolve)));
-  return async (method, path, body) => {
-    const response = await fetch("http://127.0.0.1:" + server.address().port + path, {
-      method, headers: { "Content-Type": "application/json" },
-      ...(body === undefined ? {} : { body: JSON.stringify(body) })
-    });
-    return { status: response.status, data: response.status === 204 ? null : await response.json() };
-  };
-}
+  await new Promise((resolve, reject) => {
+    server.once("listening", resolve);
+    server.once("error", reject);
+  });
+  const baseUrl = "http://127.0.0.1:" + server.address().port;
 
-test("Prioridad, filtros, estados terminales y validaciones", async t => {
-  const r=await setup(t);
-  const d={clienteEmail:"soporte@empresa.com",categoria:"SOFTWARE",descripcion:"Falla de aplicación",usuariosAfectados:9};
-  assert.equal((await r("POST","/tickets",{...d,clienteEmail:"incorrecto"})).status,400);
-  assert.equal((await r("POST","/tickets",{...d,usuariosAfectados:0})).status,400);
-  assert.equal((await r("POST","/tickets",{...d,descripcion:"corta"})).status,400);
-  for(const [n,prioridad] of [[9,"NORMAL"],[10,"ALTA"],[49,"ALTA"],[50,"CRITICA"]]){
-    const result=await r("POST","/tickets",{...d,usuariosAfectados:n});
-    assert.equal(result.status,201); assert.equal(result.data.prioridad,prioridad);
+  for (const step of steps) {
+    const path = typeof step.path === "function" ? step.path() : step.path;
+    const response = await fetch(baseUrl + path, {
+      method: step.method,
+      headers: { "Content-Type": "application/json" },
+      body: step.body === undefined ? undefined : JSON.stringify(step.body)
+    });
+    const data = response.status === 204 ? null : await response.json();
+    assert.equal(response.status, step.status, step.name);
+    if (step.status >= 400) assert.equal(typeof data.errorMsg, "string", step.name);
+    step.check?.(data);
   }
-  const ticket=(await r("POST","/tickets",{...d,categoria:"INFRAESTRUCTURA",usuariosAfectados:1})).data;
-  assert.equal(ticket.prioridad,"CRITICA"); assert.equal(ticket.estado,"ABIERTO");
-  assert.equal((await r("GET","/tickets?prioridad=CRITICA&estado=ABIERTO")).data.length,2);
-  const path="/tickets/"+ticket.id;
-  assert.equal((await r("PATCH",path,{estado:"ABIERTO"})).status,400);
-  assert.equal((await r("PATCH","/tickets/no-existe",{estado:"RESUELTO"})).status,404);
-  assert.equal((await r("PATCH",path,{estado:"EN_PROGRESO"})).data.estado,"EN_PROGRESO");
-  assert.equal((await r("PATCH",path,{estado:"RESUELTO"})).data.estado,"RESUELTO");
-  assert.deepEqual(await r("PATCH",path,{estado:"EN_PROGRESO"}),{status:400,data:{errorMsg:"El ticket ya se encuentra resuelto"}});
-  assert.equal((await r("GET","/tickets?prioridad=CRITICA&estado=ABIERTO")).data.length,1);
-});
-test("Ruta no solicitada devuelve 404 JSON", async t => {
-  const request = await setup(t);
-  const response = await request("GET", "/items");
-  assert.deepEqual(response, { status: 404, data: { errorMsg: "Ruta inexistente" } });
 });

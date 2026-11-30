@@ -1,15 +1,43 @@
-@base = http://localhost:8080
-POST {{base}}/tickets
+@baseUrl = http://localhost:8080
+
+# Ejecutar en orden desde un servidor recién iniciado.
+# Los datos viven en RAM. Reiniciar para repetir desde cero.
+
+### Ticket crítico (201)
+# @name alta
+POST {{baseUrl}}/tickets
 Content-Type: application/json
 
-{"clienteEmail":"soporte@empresa.com","categoria":"INFRAESTRUCTURA","descripcion":"Caída total del servidor de base de datos","usuariosAfectados":120}
+{
+  "clienteEmail": "soporte@empresa.com",
+  "categoria": "INFRAESTRUCTURA",
+  "descripcion": "Caída total del servidor de base de datos",
+  "usuariosAfectados": 120
+}
 
-###
-GET {{base}}/tickets?prioridad=CRITICA&estado=ABIERTO
+### Filtrar críticos abiertos (200)
+GET {{baseUrl}}/tickets?prioridad=CRITICA&estado=ABIERTO
 
-###
-# Sustituir ID por el UUID obtenido del POST.
-PATCH {{base}}/tickets/ID
+### En progreso (200)
+PATCH {{baseUrl}}/tickets/{{alta.response.body.$.id}}
 Content-Type: application/json
 
-{"estado":"RESUELTO"}
+{
+  "estado": "EN_PROGRESO"
+}
+
+### Resolver (200)
+PATCH {{baseUrl}}/tickets/{{alta.response.body.$.id}}
+Content-Type: application/json
+
+{
+  "estado": "RESUELTO"
+}
+
+### Intentar modificar resuelto (400)
+PATCH {{baseUrl}}/tickets/{{alta.response.body.$.id}}
+Content-Type: application/json
+
+{
+  "estado": "EN_PROGRESO"
+}
