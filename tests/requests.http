@@ -1,40 +1,67 @@
-@base = http://localhost:8080
+@baseUrl = http://localhost:8080
 
-### Crear un recurso común
-POST {{base}}/items
+# Ejecutar en orden con REST Client. Reiniciar la API para repetir.
+
+### Asignar (201)
+POST {{baseUrl}}/pedidos
 Content-Type: application/json
 
-{"name":"Ejemplo","value":10}
+{
+  "trackingCode": "TRK0000001",
+  "zonaDestino": "CABA",
+  "pesoKg": 40,
+  "clienteEmail": "cliente@test.com"
+}
 
-### Listar, filtrar y ordenar
-GET {{base}}/items?name=ejemplo&sort=name
-
-### Obtener por ID
-GET {{base}}/items/1
-
-### Actualizar y generar alerta
-PUT {{base}}/items/1
+### Tracking duplicado (409)
+POST {{baseUrl}}/pedidos
 Content-Type: application/json
 
-{"value":40,"limit":35}
+{
+  "trackingCode": "TRK0000001",
+  "zonaDestino": "CABA",
+  "pesoKg": 40,
+  "clienteEmail": "cliente@test.com"
+}
 
-### Consultar alertas activas
-GET {{base}}/alerts
-
-### Normalizar valor
-PUT {{base}}/items/1
+### Segundo pedido (201)
+POST {{baseUrl}}/pedidos
 Content-Type: application/json
 
-{"value":35}
+{
+  "trackingCode": "TRK0000002",
+  "zonaDestino": "CABA",
+  "pesoKg": 40,
+  "clienteEmail": "cliente@test.com"
+}
 
-###
-GET {{base}}/alerts
-
-### Eliminar
-DELETE {{base}}/items/1
-
-### Validación: devuelve 400
-POST {{base}}/items
+### Tercer pedido (201)
+POST {{baseUrl}}/pedidos
 Content-Type: application/json
 
-{"name":"","value":"incorrecto"}
+{
+  "trackingCode": "TRK0000003",
+  "zonaDestino": "CABA",
+  "pesoKg": 40,
+  "clienteEmail": "cliente@test.com"
+}
+
+### Sin repartidor disponible (409)
+POST {{baseUrl}}/pedidos
+Content-Type: application/json
+
+{
+  "trackingCode": "TRK0000004",
+  "zonaDestino": "CABA",
+  "pesoKg": 40,
+  "clienteEmail": "cliente@test.com"
+}
+
+### Ocupados (200)
+GET {{baseUrl}}/repartidores?zona=CABA&disponible=false
+
+### Entregar (200)
+PATCH {{baseUrl}}/pedidos/TRK0000001/entregar
+
+### Disponibles (200)
+GET {{baseUrl}}/repartidores?zona=CABA&disponible=true
