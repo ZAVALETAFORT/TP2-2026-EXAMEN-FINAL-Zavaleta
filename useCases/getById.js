@@ -1,4 +1,8 @@
-// Busca el recurso; el controlador decide el HTTP 404 si no existe.
-export default async function getById(id, dao) {
-  return dao.getById(id);
+import AppError from "../errors/AppError.js";
+
+// La existencia de la cuenta es parte de la operación de consulta.
+export default async function getById(alias, cuentas) {
+  const cuenta = await cuentas.getById(alias);
+  if (!cuenta) throw new AppError("Cuenta no encontrada", 404);
+  return cuenta;
 }
