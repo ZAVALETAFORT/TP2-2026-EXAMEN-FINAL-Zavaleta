@@ -1,14 +1,16 @@
 import { Router } from "express";
 import validate, { validateParams, validateQuery } from "../middlewares/validate.js";
-import { idSchema, createSchema, updateSchema, querySchema } from "../schemas/itemSchema.js";
+import { createSchema as loteSchema, codigoSchema, querySchema } from "../schemas/loteSchema.js";
+import { createSchema as pujaSchema } from "../schemas/pujaSchema.js";
 
-// Cada ruta valida su entrada antes de invocar al controlador.
+// Solo las rutas solicitadas en la consigna.
 export default function createRoutes(controller) {
   const router = Router();
-  router.get("/", validateQuery(querySchema), controller.list);
-  router.get("/:id", validateParams(idSchema), controller.get);
-  router.post("/", validate(createSchema), controller.create);
-  router.put("/:id", validateParams(idSchema), validate(updateSchema), controller.update);
-  router.delete("/:id", validateParams(idSchema), controller.remove);
+
+  router.post("/lotes", validate(loteSchema), controller.create);
+  router.post("/pujas", validate(pujaSchema), controller.pujar);
+  router.get("/lotes", validateQuery(querySchema), controller.list);
+  router.get("/lotes/:codigoLote/pujas", validateParams(codigoSchema), controller.getPujas);
+
   return router;
 }

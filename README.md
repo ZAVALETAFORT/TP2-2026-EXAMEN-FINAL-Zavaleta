@@ -1,73 +1,92 @@
-# API REST - TP2
+# TP2 — Subastas y pujas
 
-Template de Node.js, Express y Zod. CRUD en memoria con módulos opcionales de alertas y notificaciones.
+Publica lotes, valida ofertas, conserva su historial y extiende el cierre ante pujas de último minuto. Simulacro de examen final de Taller de Programación 2.
 
-## Ejecutar
+## Requisitos e instalación
 
-Node.js 22.9 o superior.
+Node.js 22.9 o superior, npm y Git. No requiere base de datos ni credenciales.
 
 ```bash
+git clone --branch simulacro/10-subastas-online https://github.com/ZAVALETAFORT/TP2-2026-EXAMEN-FINAL-Zavaleta.git
+cd TP2-2026-EXAMEN-FINAL-Zavaleta
 npm ci
+cp .env.example .env
 npm start
-npm test
 ```
 
-Puerto 8080, configurable en `.env` (ver `.env.example`). `npm run dev` reinicia al guardar. Solicitudes manuales: `tests/requests.http`.
+La API escucha en http://localhost:8080. En Windows puede copiarse .env.example a .env manualmente. PORT permite cambiar el puerto. Los datos en RAM se pierden al reiniciar.
+
+| Comando | Uso |
+|---|---|
+| npm start | Iniciar API |
+| npm run dev | Iniciar con recarga automática |
+| npm test | Ejecutar pruebas automatizadas |
+
+## Endpoints
+
+| Método | Ruta | Éxito | Función |
+|---|---|---|---|
+| POST | `/lotes` | 201 | Alta de lote |
+| POST | `/pujas` | 201 | Registra oferta |
+| GET | `/lotes` | 200 | Filtra y ordena lotes |
+| GET | `/lotes/:codigoLote/pujas` | 200 | Historial de ofertas |
+
+Los cuerpos usan JSON. Los errores controlados devuelven `{"errorMsg":"mensaje"}` con el código HTTP correspondiente.
 
 ## Arquitectura
 
-| Carpeta | Responsabilidad |
-| --- | --- |
+La solicitud pasa de routes a middlewares/schemas, controllers y useCases; los casos de uso reciben sus dependencias desde container y operan sobre models y DAO.
+
+| Archivo o carpeta | Responsabilidad |
+|---|---|
+| index.js | Arranque de Express, JSON, rutas y manejo global de errores |
 | config/ | Configuración |
-| container/ | Ensamblado e inyección |
-| routes/ | Endpoints y validación de entradas |
-| controllers/ | HTTP y estados de respuesta |
-| useCases/ | Operaciones y reglas del negocio |
-| models/ | Entidades y reglas propias del modelo |
-| schemas/ | Restricciones de body, params y query |
-| dao/ | Persistencia en RAM, una instancia por recurso |
-| middlewares/, errors/ | Validación y errores JSON |
-| alerts/, events/, notifications/ | Alertas y notificaciones opcionales |
-| tests/ | Pruebas unitarias y solicitudes HTTP |
+| container/container.js | Instancias de DAO e inyección directa de dependencias |
+| routes/routes.js | Endpoints y validaciones previas |
+| controllers/Controller.js | Entrada y respuesta HTTP |
+| schemas/ | Validación con Zod |
+| models/ | Entidades y reglas del dominio |
+| useCases/ | Operaciones y reglas de negocio |
+| dao/MemoryDao.js | Persistencia en memoria; copias con structuredClone |
+| notifications/consoleNotifier.js | Notificaciones simuladas por consola |
+| errors/ y middlewares/ | AppError, validación y errores HTTP |
+| tests/ | Pruebas automatizadas y solicitudes manuales |
 
-Flujo: ruta → validación → controlador → caso de uso → DAO. Los casos de uso reciben sus dependencias; no importan Express ni DAO concretos. El container conecta las capas.
+### Casos de uso
 
-## Endpoints de práctica
+| Archivo | Función |
+|---|---|
+| useCases/create.js | Crea lote y rechaza código duplicado. |
+| useCases/pujar.js | Comprueba vigencia, monto y postor; actualiza lote, guarda historial y avisa al superado. |
+| useCases/getAll.js | Filtra por estado y ordena por oferta actual. |
+| useCases/getPujas.js | Devuelve historial completo y verifica lote existente. |
 
-| Método | Ruta | Estado |
-| --- | --- | --- |
-| GET | /items | 200 |
-| GET | /items/:id | 200 |
-| POST | /items | 201 |
-| PUT | /items/:id | 200 |
-| DELETE | /items/:id | 204 |
-| GET | /alerts | 200 |
+## Reglas y decisiones
 
-Entrada mínima: `{"name":"Ejemplo"}`. `value` y `limit` son números opcionales. GET admite `?name=ejemplo&sort=name` o `sort=-name`. PUT admite cambios parciales. El schema HTTP acepta IDs decimales enteros positivos seguros; el modelo y DAO también admiten IDs explícitos al adaptar el schema. `save` reemplaza el registro existente con el mismo ID. Los datos se pierden al reiniciar. Los errores devuelven `{"errorMsg":"..."}` y su estado correspondiente.
+- Alta de lote exige código de 6 caracteres, título, precio base positivo y cierre futuro; duplicado 409.
+- Oferta mínima: 5% sobre el valor actual; no puede volver a ofertar el mejor postor. Una oferta válida dentro de los últimos 2 minutos suma 2 minutos al cierre anterior.
+- Se marca FINALIZADA al intentar una puja vencida. El listado refleja el estado persistido, no modifica lotes ni ejecuta tareas en segundo plano.
+- Se usa el reloj del servidor; las notificaciones se simulan. No hay registro de compradores porque no se solicita endpoint ni entidad de usuarios.
+- Las escrituras se serializan en el container para evitar carreras en un único proceso; no hay transacciones entre DAOs distintos.
 
-## Alertas y notificaciones
+## Cómo probar
 
-El container inyecta una acción opcional (`onChange`) en create, update y remove. La acción consulta el estado actual y guarda o elimina la alerta en otro DAO antes de finalizar la operación. La regla está en `models/Alert.js`: valor mayor que límite. Se emite un evento para notificar por consola; el listener no modifica la persistencia y captura errores de notificación.
+Abrir tests/requests.http en VS Code con REST Client y ejecutar los bloques en orden. También pueden copiarse a Postman. Cambiar @baseUrl si se modifica PORT.
 
-Los dos DAO en RAM no forman una transacción. Si se cambia a una base de datos real, revisar la atomicidad de las escrituras relacionadas.
+| Paso | Resultado esperado | Solicitud |
+|---|---|---|
+| 1 | Alta con cierre en un minuto (201) | `POST /lotes` |
+| 2 | Oferta insuficiente (400) | `POST /pujas` |
+| 3 | Oferta válida y extensión (201) | `POST /pujas` |
+| 4 | Auto-puja (400) | `POST /pujas` |
+| 5 | Superar y notificar (201) | `POST /pujas` |
+| 6 | Lotes activos (200) | `GET /lotes?estado=ACTIVA&sort=-ofertaActual` |
+| 7 | Historial (200) | `GET /lotes/ART001/pujas` |
 
-## Adaptar a la consigna
+Para clientes distintos de REST Client, reemplazar la variable de fecha por un timestamp ISO futuro (un minuto desde ahora para probar la extensión).
 
-1. Renombrar rutas y entidades, ajustar atributos del modelo y schema. Para otro recurso, instanciar otro DAO e inyectarlo en sus casos de uso.
-2. Reutilizar el middleware `validate`. Ejemplos: `z.string().regex(/^[a-zA-Z0-9]{8}$/)`, `z.enum(["A","B"])`, `z.number().positive()`, `z.boolean()`, `z.iso.datetime()`. No duplicar las validaciones.
-3. Si POST debe crear o actualizar por ID externo, ajustar el schema y utilizar `getById` y `save`. Resolver duplicados (409) o actualizaciones (200) según la consigna. Adaptar el JSON de respuesta si exige incluir una alerta.
-4. Para relaciones, inyectar ambos DAO y verificar que exista el recurso relacionado. Para consultas, usar filter, sort, reduce o slice según corresponda.
-5. Para notificaciones, adaptar el listener y el canal manteniendo el contrato `notify({ subject, body })`. Para correo o API externa, implementar e inyectar únicamente si se pide.
+Ejecutar `npm test` desde la raíz. Las pruebas usan un servidor Express aislado, sin necesidad de iniciar npm start. Modificar los datos al comienzo de tests/api.test.js y las comprobaciones explícitas del flujo.
 
-## Quitar componentes sobrantes
+## Adaptación
 
-- Sin alertas: quitar su registro, imports y argumentos onChange del container; eliminar alerts/, events/, notifications/, models/Alert.js, su ruta, controlador y prueba. Los cinco casos de uso funcionan sin el módulo. Retirar onChange de sus firmas y llamadas si no se utiliza.
-- Con alertas pero sin notificaciones: quitar events/, notifications/, registerAlertListeners.js y las conexiones del container; llamar syncAlert sin onAlert y retirar ese parámetro si no se usa.
-- Sin filtros: quitar querySchema, validateQuery de la ruta y el paso de filtros al caso de uso.
-- Sin alguna operación CRUD: quitar ruta, método del controlador, referencia del container, caso de uso y método DAO si queda sin uso.
-
-Actualizar las pruebas, solicitudes y README de acuerdo con lo que se entregue.
-
-## Entrega
-
-Verificar instalación, arranque, endpoints, entradas inválidas y reglas de negocio. Ejecutar `npm test` y las solicitudes HTTP. Eliminar archivos, imports y código no utilizado; no dejar código comentado. Revisar `git status` y `git ls-files`: no subir `.env`, secretos ni `node_modules/`. Entregar la URL pública solicitada.
+Cambiar los modelos, schemas y casos de uso según la consigna; ajustar rutas, controlador y container. Actualizar los ejemplos y tests. Quitar código no utilizado. No versionar .env ni node_modules.

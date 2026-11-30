@@ -1,40 +1,61 @@
-@base = http://localhost:8080
+@baseUrl = http://localhost:8080
 
-### Crear un recurso común
-POST {{base}}/items
+# Ejecutar en orden con REST Client. Reiniciar la API para repetir.
+# REST Client calcula el cierre a un minuto del momento del envío.
+
+### Alta con cierre en un minuto (201)
+POST {{baseUrl}}/lotes
 Content-Type: application/json
 
-{"name":"Ejemplo","value":10}
+{
+  "codigoLote": "ART001",
+  "titulo": "Obra de arte",
+  "precioBase": 100,
+  "fechaCierre": "{{$datetime iso8601 1 m}}"
+}
 
-### Listar, filtrar y ordenar
-GET {{base}}/items?name=ejemplo&sort=name
-
-### Obtener por ID
-GET {{base}}/items/1
-
-### Actualizar y generar alerta
-PUT {{base}}/items/1
+### Oferta insuficiente (400)
+POST {{baseUrl}}/pujas
 Content-Type: application/json
 
-{"value":40,"limit":35}
+{
+  "codigoLote": "ART001",
+  "postorEmail": "uno@test.com",
+  "montoOfertado": 104
+}
 
-### Consultar alertas activas
-GET {{base}}/alerts
-
-### Normalizar valor
-PUT {{base}}/items/1
+### Oferta válida y extensión (201)
+POST {{baseUrl}}/pujas
 Content-Type: application/json
 
-{"value":35}
+{
+  "codigoLote": "ART001",
+  "postorEmail": "uno@test.com",
+  "montoOfertado": 105
+}
 
-###
-GET {{base}}/alerts
-
-### Eliminar
-DELETE {{base}}/items/1
-
-### Validación: devuelve 400
-POST {{base}}/items
+### Auto-puja (400)
+POST {{baseUrl}}/pujas
 Content-Type: application/json
 
-{"name":"","value":"incorrecto"}
+{
+  "codigoLote": "ART001",
+  "postorEmail": "uno@test.com",
+  "montoOfertado": 120
+}
+
+### Superar y notificar (201)
+POST {{baseUrl}}/pujas
+Content-Type: application/json
+
+{
+  "codigoLote": "ART001",
+  "postorEmail": "dos@test.com",
+  "montoOfertado": 120
+}
+
+### Lotes activos (200)
+GET {{baseUrl}}/lotes?estado=ACTIVA&sort=-ofertaActual
+
+### Historial (200)
+GET {{baseUrl}}/lotes/ART001/pujas
