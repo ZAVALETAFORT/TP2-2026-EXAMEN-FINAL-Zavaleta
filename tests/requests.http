@@ -1,40 +1,12 @@
 @base = http://localhost:8080
-
-### Crear un recurso común
-POST {{base}}/items
+POST {{base}}/turnos
 Content-Type: application/json
 
-{"name":"Ejemplo","value":10}
-
-### Listar, filtrar y ordenar
-GET {{base}}/items?name=ejemplo&sort=name
-
-### Obtener por ID
-GET {{base}}/items/1
-
-### Actualizar y generar alerta
-PUT {{base}}/items/1
-Content-Type: application/json
-
-{"value":40,"limit":35}
-
-### Consultar alertas activas
-GET {{base}}/alerts
-
-### Normalizar valor
-PUT {{base}}/items/1
-Content-Type: application/json
-
-{"value":35}
+{"dni":"38456123","paciente":"Laura Gómez","especialidad":"CARDIOLOGIA","fecha":"2026-08-10"}
 
 ###
-GET {{base}}/alerts
+GET {{base}}/turnos?especialidad=CARDIOLOGIA&fecha=2026-08-10
 
-### Eliminar
-DELETE {{base}}/items/1
-
-### Validación: devuelve 400
-POST {{base}}/items
-Content-Type: application/json
-
-{"name":"","value":"incorrecto"}
+###
+# Sustituir por el UUID obtenido en POST.
+DELETE {{base}}/turnos/ID

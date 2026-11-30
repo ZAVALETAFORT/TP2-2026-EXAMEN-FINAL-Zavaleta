@@ -8,10 +8,6 @@ export default class MemoryDao {
     return structuredClone(this.#items);
   }
 
-  async getById(id) {
-    return structuredClone(this.#items.find(item => item.id === id) ?? null);
-  }
-
   // Conserva un ID explícito o genera uno numérico libre. Guarda o reemplaza.
   async save(data) {
     while (this.#items.some(item => item.id === this.#nextId)) this.#nextId++;
@@ -21,13 +17,6 @@ export default class MemoryDao {
     if (index === -1) this.#items.push(item);
     else this.#items[index] = item;
     return structuredClone(item);
-  }
-
-  // Actualiza campos sin permitir cambiar el ID.
-  async update(id, changes) {
-    const item = this.#items.find(item => item.id === id);
-    if (!item) return null;
-    return this.save({ ...item, ...changes, id });
   }
 
   async delete(id) {

@@ -1,7 +1,5 @@
-// Consulta en memoria: ejemplo de filtro por texto y ordenamiento.
-export default async function getAll(dao, { name, sort } = {}) {
-  let items = await dao.getAll();
-  if (name) items = items.filter(item => item.name.toLowerCase().includes(name.toLowerCase()));
-  if (sort) items.sort((a, b) => sort === "name" ? a.name.localeCompare(b.name) : b.name.localeCompare(a.name));
-  return items;
+// Ambos filtros son independientes y se pueden combinar.
+export default async function getAll(dao, { especialidad, fecha } = {}) {
+  return (await dao.getAll()).filter(t =>
+    (!especialidad || t.especialidad === especialidad) && (!fecha || t.fecha === fecha));
 }
